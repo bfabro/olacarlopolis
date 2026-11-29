@@ -1,4 +1,4 @@
-/* CarloPesca v128 */
+/* CarloPesca v129 */
 
 .pesca-stone-boat-story{position:absolute;inset:0;z-index:34;display:grid;place-items:center;padding:18px;background:rgba(3,18,24,.62);backdrop-filter:blur(2px)}
 .pesca-stage canvas{touch-action:none}
