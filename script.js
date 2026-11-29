@@ -72,8 +72,8 @@ function carregarLeaflet() {
 
 async function carregarOlaPesca() {
   await Promise.all([
-    carregarEstiloSite("ola-pesca.css?v=127", "ola-pesca-css"),
-    carregarScriptSite("ola-pesca.js?v=127", "ola-pesca-js")
+    carregarEstiloSite("ola-pesca.css?v=128", "ola-pesca-css"),
+    carregarScriptSite("ola-pesca.js?v=128", "ola-pesca-js")
   ]);
 }
 

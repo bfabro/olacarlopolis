@@ -1,6 +1,7 @@
-/* CarloPesca v127 */
+/* CarloPesca v128 */
 
-.pesca-stone-boat-story{position:absolute;inset:0;z-index:34;display:grid;place-items:center;padding:18px;background:rgba(3,18,24,.78);backdrop-filter:blur(3px)}
+.pesca-stone-boat-story{position:absolute;inset:0;z-index:34;display:grid;place-items:center;padding:18px;background:rgba(3,18,24,.62);backdrop-filter:blur(2px)}
+.pesca-stage canvas{touch-action:none}
 .pesca-stone-boat-story article{position:relative;width:min(430px,100%);padding:25px 22px 22px;border:3px solid #d8bd75;border-radius:18px;background:linear-gradient(160deg,#f7edcf,#dfc98f);color:#273526;box-shadow:0 18px 50px rgba(0,0,0,.45);text-align:center}
 .pesca-stone-boat-story article>button:first-child{position:absolute;right:9px;top:7px;width:34px;height:34px;border:0;border-radius:50%;background:#6b5734;color:#fff;font-size:23px}
 .pesca-stone-boat-story span{display:block;color:#775d2d;font-size:.72rem;font-weight:900;letter-spacing:.14em}.pesca-stone-boat-story h2{margin:8px 20px 12px;font-size:1.35rem;line-height:1.15}.pesca-stone-boat-story p{margin:0;font-size:.96rem;line-height:1.5}.pesca-stone-boat-story small{display:block;margin:13px 0;color:#655d48}.pesca-stone-boat-story [data-stone-story-ok]{border:0;border-radius:12px;padding:11px 17px;background:#286b4a;color:#fff;font-weight:900}
