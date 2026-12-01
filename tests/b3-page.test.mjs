@@ -8,7 +8,7 @@ const read = (name) => readFile(new URL(name, root), "utf8");
 test("pagina B3 possui as secoes do painel e arquivos versionados", async () => {
   const html = await read("b3.html");
   for (const section of ["resumo", "forca", "commodities", "bolsas", "analise", "daytrade", "noticias", "corretoras", "contratos"]) assert.match(html, new RegExp(`data-panel="${section}"`));
-  assert.match(html, /b3\.css\?v=26/); assert.match(html, /b3\.js\?v=26/);
+  assert.match(html, /b3\.css\?v=27/); assert.match(html, /b3\.js\?v=27/);
 });
 
 test("corretoras mostra doze participantes, pressao atual e historico diario", async () => {
@@ -93,6 +93,13 @@ test("noticias incluem governo e alertam movimentos rapidos de indice e dolar", 
   assert.match(news, /POLICY_QUERY/); assert.match(news, /governmentImpact/); assert.match(news, /fastMarketImpact/); assert.match(news, /governmentCount/); assert.match(news, /Congresso/); assert.match(news, /orçamento/);
   assert.match(client, /governmentNews/); assert.match(client, /Pode acelerar índice e dólar/); assert.match(client, /Impacto em \$\{item\.governmentImpact \? "índice e dólar"/);
   assert.match(css, /government-news-section/); assert.match(css, /fast-impact/);
+});
+
+test("noticias possuem tabela agrupada por horario sem preencher lacunas", async () => {
+  const [html, client, news, css] = await Promise.all([read("b3.html"), read("b3.js"), read("netlify/functions/b3-news.mjs"), read("b3.css")]);
+  assert.match(html, /data-news-view="hourly"/); assert.match(html, /id="hourlyNewsTable"/); assert.match(html, /Todas as notícias separadas por horário/); assert.match(html, /não são preenchidos artificialmente/);
+  assert.match(news, /hourlyItems/); assert.match(news, /slice\(0, 60\)/); assert.match(client, /renderHourlyNews/); assert.match(client, /hour-news-group/); assert.match(client, /groups\.set/); assert.match(client, /horários com publicação/);
+  assert.match(css, /news-view-tabs/); assert.match(css, /hour-news-row/);
 });
 
 test("noticias cronologicas, alertas intradiarios e influencia externa atualizavel", async () => {

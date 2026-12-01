@@ -1,5 +1,5 @@
 /* service-worker.js */
-const CACHE_VERSION = '2026-12-01-b3-governo-v131'; // atualize ao publicar uma nova versao
+const CACHE_VERSION = '2026-12-01-b3-news-hourly-v132'; // atualize ao publicar uma nova versao
 const CACHE_NAME = `olacarlopolis-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [

@@ -7,7 +7,7 @@
   <meta name="description" content="Painel B3 do Olá Carlópolis: commodities, bolsas, tendências, notícias e posicionamento.">
   <title>B3 | Olá Carlópolis</title>
   <link rel="icon" href="images/img_padrao_site/icon-192_2.png">
-  <link rel="stylesheet" href="b3.css?v=26">
+  <link rel="stylesheet" href="b3.css?v=27">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -280,13 +280,23 @@
 
     <section class="tab-panel" id="panel-noticias" data-panel="noticias" hidden>
       <div class="section-heading"><div><span class="eyebrow">NOTÍCIAS PÚBLICAS</span><h2>Relevantes de hoje, mais recentes primeiro</h2><small class="updated" id="newsUpdatedAt">Buscando atualização…</small></div><button class="refresh-button" id="refreshNews" type="button">↻ Atualizar</button></div>
-      <article class="government-news-section">
-        <div class="card-title"><div><span class="eyebrow">GOVERNO E POLÍTICA ECONÔMICA</span><h2>Decisões que podem acelerar índice e dólar</h2></div><span class="source-pill">Monitoramento do dia</span></div>
-        <p>Orçamento, impostos, meta fiscal, Congresso, estatais e decisões do Executivo ou Banco Central que possam mudar rapidamente juros, câmbio e Ibovespa.</p>
-        <div id="governmentNews" class="news-full government-news-grid" aria-live="polite"><div class="loading-line">Buscando notícias relacionadas ao governo…</div></div>
-      </article>
-      <div class="section-subtitle news-all-title"><span>Demais notícias relevantes</span><small>Ordem cronológica · mais recentes primeiro</small></div>
-      <div id="newsFull" class="news-full" aria-live="polite"><div class="loading-line">Buscando nove notícias…</div></div>
+      <div class="news-view-tabs" role="tablist" aria-label="Visualização das notícias"><button class="is-active" type="button" data-news-view="cards" role="tab" aria-selected="true">Destaques</button><button type="button" data-news-view="hourly" role="tab" aria-selected="false">Tabela por horário</button></div>
+      <div id="newsCardsView">
+        <article class="government-news-section">
+          <div class="card-title"><div><span class="eyebrow">GOVERNO E POLÍTICA ECONÔMICA</span><h2>Decisões que podem acelerar índice e dólar</h2></div><span class="source-pill">Monitoramento do dia</span></div>
+          <p>Orçamento, impostos, meta fiscal, Congresso, estatais e decisões do Executivo ou Banco Central que possam mudar rapidamente juros, câmbio e Ibovespa.</p>
+          <div id="governmentNews" class="news-full government-news-grid" aria-live="polite"><div class="loading-line">Buscando notícias relacionadas ao governo…</div></div>
+        </article>
+        <div class="section-subtitle news-all-title"><span>Demais notícias relevantes</span><small>Ordem cronológica · mais recentes primeiro</small></div>
+        <div id="newsFull" class="news-full" aria-live="polite"><div class="loading-line">Buscando nove notícias…</div></div>
+      </div>
+      <div id="newsHourlyView" hidden>
+        <article class="panel-card hourly-news-card">
+          <div class="card-title"><div><span class="eyebrow">LINHA DO TEMPO</span><h2>Todas as notícias separadas por horário</h2></div><span class="updated" id="hourlyNewsStatus">Carregando horários…</span></div>
+          <p>Cada bloco de horário exibido contém ao menos uma notícia real relacionada à Bolsa. Horários sem publicação não são preenchidos artificialmente.</p>
+          <div id="hourlyNewsTable" class="hourly-news-table" role="table" aria-label="Notícias agrupadas por horário"><div class="chart-loading">Organizando notícias por horário…</div></div>
+        </article>
+      </div>
       <div class="data-warning"><strong>Como ler a pontuação</strong><span>Escala estimada de 0 a 100 baseada em atualidade, tipo de catalisador e relação com o ativo. Não mede a reação real do preço e não substitui volume, contexto, confirmação do gráfico ou fonte oficial.</span></div>
       <p class="source-note">Agregação por RSS do Google Notícias, renovada automaticamente a cada cinco minutos. O painel prioriza o dia atual e completa a lista com notícias relevantes das últimas 36 horas quando necessário.</p>
     </section>
@@ -360,6 +370,6 @@
   </main>
 
   <footer><p>Olá Carlópolis · Painel informativo de mercado</p><p>Fontes: B3, Yahoo Finance, TradingView, brapi.dev e veículos via Google Notícias.</p></footer>
-  <script defer src="b3.js?v=26"></script>
+  <script defer src="b3.js?v=27"></script>
 </body>
 </html>
