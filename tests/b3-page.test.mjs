@@ -8,7 +8,7 @@ const read = (name) => readFile(new URL(name, root), "utf8");
 test("pagina B3 possui as secoes do painel e arquivos versionados", async () => {
   const html = await read("b3.html");
   for (const section of ["resumo", "forca", "commodities", "bolsas", "analise", "daytrade", "noticias", "corretoras", "contratos"]) assert.match(html, new RegExp(`data-panel="${section}"`));
-  assert.match(html, /b3\.css\?v=25/); assert.match(html, /b3\.js\?v=25/);
+  assert.match(html, /b3\.css\?v=26/); assert.match(html, /b3\.js\?v=26/);
 });
 
 test("corretoras mostra doze participantes, pressao atual e historico diario", async () => {
@@ -85,6 +85,14 @@ test("noticias priorizam o dia atual e atualizam a cada cinco minutos", async ()
   const [html, client, news] = await Promise.all([read("b3.html"), read("b3.js"), read("netlify/functions/b3-news.mjs")]);
   assert.match(news, /when:1d/); assert.match(news, /CORPORATE_QUERY/); assert.match(news, /MARKET_QUERY/); assert.match(news, /todayCount/); assert.match(news, /36 \* 36e5/);
   assert.match(client, /newsTodayCount/); assert.match(client, /automática a cada 5 min/); assert.match(client, /300000/); assert.match(html, /Relevantes de hoje/);
+});
+
+test("noticias incluem governo e alertam movimentos rapidos de indice e dolar", async () => {
+  const [html, client, news, css] = await Promise.all([read("b3.html"), read("b3.js"), read("netlify/functions/b3-news.mjs"), read("b3.css")]);
+  assert.match(html, /id="governmentNews"/); assert.match(html, /GOVERNO E POLÍTICA ECONÔMICA/); assert.match(html, /acelerar índice e dólar/);
+  assert.match(news, /POLICY_QUERY/); assert.match(news, /governmentImpact/); assert.match(news, /fastMarketImpact/); assert.match(news, /governmentCount/); assert.match(news, /Congresso/); assert.match(news, /orçamento/);
+  assert.match(client, /governmentNews/); assert.match(client, /Pode acelerar índice e dólar/); assert.match(client, /Impacto em \$\{item\.governmentImpact \? "índice e dólar"/);
+  assert.match(css, /government-news-section/); assert.match(css, /fast-impact/);
 });
 
 test("noticias cronologicas, alertas intradiarios e influencia externa atualizavel", async () => {
