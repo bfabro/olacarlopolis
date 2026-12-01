@@ -45,8 +45,8 @@ test("submenus do cliente alternam cores e preservam contraste nos estados", () 
 });
 
 test("ativos do painel usam as novas versoes sem cache antigo", () => {
-  assert.ok(panelHtml.includes("painel.css?v=608"));
-  assert.ok(panelHtml.includes("painel.js?v=910"));
+  assert.ok(panelHtml.includes("painel.css?v=641"));
+  assert.ok(panelHtml.includes("painel.js?v=954"));
 });
 
 test("mantem a area do parceiro visivel para o perfil correspondente", () => {
@@ -68,6 +68,15 @@ test("modulos especiais e o primeiro bloco do menu master", () => {
   const navEnd = panelHtml.indexOf("</nav>", navStart);
   const navHtml = panelHtml.slice(navStart, navEnd);
   assert.ok(navHtml.indexOf("nav-theme-special") < navHtml.indexOf("nav-theme-overview"));
+  const groups = [...navHtml.matchAll(/<section class="nav-admin-group ([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(groups[0].includes("nav-theme-special"));
+  assert.ok(groups[1].includes("nav-theme-overview"));
+});
+
+test("visao geral master mostra os acessos acumulados do dia", () => {
+  assert.match(panelHtml, /data-master="true"[\s\S]*?<span>Acessos hoje<\/span>[\s\S]*?id="statAcessosHoje"/);
+  assert.match(panelJs, /getPanelSnapshot\(`acessosPorDia\/\$\{todayKey\}`/);
+  assert.match(panelJs, /acessosHoje\.total \|\| Object\.keys\(acessosHoje\.detalhados \|\| \{\}\)\.length/);
 });
 
 test("relacionamento reune beneficios e area do parceiro", () => {

@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 958,
-  label: "v958",
-  data: "2026-11-01",
-  nota: "Resumo de novidades oferece três modelos estilizados para o título do cabeçalho."
+  numero: 959,
+  label: "v959",
+  data: "2026-12-01",
+  nota: "Visão geral do Admin Master mostra o total de acessos acumulados no dia."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -290,6 +290,7 @@ let state = {
   clientes: [],
   clientesFinanceiro: {},
   usuarios: [],
+  acessosHoje: 0,
   clientWorkflowTasks: [],
   clientWorkflowTab: "board",
   eventos: [],
@@ -3025,10 +3026,12 @@ async function loadAllData(onProgress = null) {
   const financeClientId = canManage ? "" : currentClientId();
   const financePath = financeClientId ? `clientesFinanceiro/${financeClientId}` : "clientesFinanceiro";
   const canReadFinance = canManage || Boolean(financeClientId);
+  const todayKey = dateKeyFromDate(new Date());
   const [
     clientesSnap,
     clientesFinanceiroSnap,
     usersSnap,
+    acessosHojeSnap,
     clientWorkflowSnap,
     eventosSnap,
     imoveisSnap,
@@ -3076,6 +3079,7 @@ async function loadAllData(onProgress = null) {
     getPanelSnapshot("clientes", { required: true }),
     getPanelSnapshot(financePath, { enabled: canReadFinance }),
     getPanelSnapshot("usuariosByUid", { enabled: canManage }),
+    getPanelSnapshot(`acessosPorDia/${todayKey}`, { enabled: isMaster() }),
     getPanelSnapshot("acompanhamentoClientes/tarefas", { enabled: isMaster() }),
     getPanelSnapshot("eventos"),
     getPanelSnapshot("conteudosInformativos/imoveis"),
@@ -3182,6 +3186,8 @@ async function loadAllData(onProgress = null) {
     });
   }
   state.usuarios.sort((a, b) => String(a.email || "").localeCompare(String(b.email || "")));
+  const acessosHoje = acessosHojeSnap.exists() ? (acessosHojeSnap.val() || {}) : {};
+  state.acessosHoje = Math.max(0, Number(acessosHoje.total || Object.keys(acessosHoje.detalhados || {}).length) || 0);
   state.clientWorkflowTasks = [];
   if (clientWorkflowSnap.exists()) {
     clientWorkflowSnap.forEach((child) => {
@@ -3523,6 +3529,7 @@ function renderStats() {
   const promocoesAtivas = state.clientes.reduce((total, client) => (
     total + normalizePromocoes(client.promocoes).filter((promo) => promocaoAtiva(promo, client)).length
   ), 0);
+  if ($("statAcessosHoje")) $("statAcessosHoje").textContent = Number(state.acessosHoje || 0).toLocaleString("pt-BR");
   $("statClientes").textContent = String(state.clientes.length);
   const clientTypeCounts = state.clientes.reduce((counts, client) => {
     const type = String(client.tipoCliente || client.tipo || "comercio").toLowerCase();
