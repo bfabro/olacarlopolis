@@ -1,11 +1,11 @@
 import tls from "node:tls";
+import { frontSymbols } from "./_b3-contracts.mjs";
 
 if (typeof tls.getCACertificates === "function" && typeof tls.setDefaultCACertificates === "function") {
   tls.setDefaultCACertificates([...tls.getCACertificates("default"), ...tls.getCACertificates("system")]);
 }
 
 const HEADERS = { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300, stale-while-revalidate=900", "x-content-type-options": "nosniff" };
-const MONTH_CODES = { 1: "F", 2: "G", 3: "H", 4: "J", 5: "K", 6: "M", 7: "N", 8: "Q", 9: "U", 10: "V", 11: "X", 12: "Z" };
 
 const BROKERS = [
   { name: "XP Investimentos", profile: "Varejo e institucional", indexScore: 92, dollarScore: 84, focus: "WIN, WDO e ações líquidas", watch: "Observe concentração de agressões e mudanças rápidas perto da abertura e de dados macro." },
@@ -21,13 +21,6 @@ const BROKERS = [
   { name: "Genial Investimentos", profile: "Varejo e institucional", indexScore: 73, dollarScore: 68, focus: "WIN, WDO e ações", watch: "Fluxo de varejo pode aumentar ruído. Dê mais peso quando houver volume e rompimento confirmado." },
   { name: "Banco Inter", profile: "Digital e varejo", indexScore: 65, dollarScore: 62, focus: "Varejo em índice e dólar", watch: "Use como leitura complementar de participação, nunca isoladamente como sinal de entrada." }
 ].map((item) => ({ ...item, combinedScore: Math.round(item.indexScore * .55 + item.dollarScore * .45) }));
-
-function frontSymbols(now = new Date()) {
-  let wdoYear = now.getUTCFullYear(); const month = now.getUTCMonth() + 1; const day = now.getUTCDate();
-  let wdoMonth = month + 1; if (wdoMonth > 12) { wdoMonth = 1; wdoYear += 1; }
-  let winYear = now.getUTCFullYear(); const winMonths = [2, 4, 6, 8, 10, 12]; let winMonth = winMonths.find((value) => value > month || (value === month && day <= 14)); if (!winMonth) { winMonth = 2; winYear += 1; }
-  return { WIN: `WIN${MONTH_CODES[winMonth]}${String(winYear).slice(-2)}`, WDO: `WDO${MONTH_CODES[wdoMonth]}${String(wdoYear).slice(-2)}` };
-}
 
 const wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 async function fetchJson(url, retry = true) {

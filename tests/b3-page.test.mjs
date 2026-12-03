@@ -8,7 +8,20 @@ const read = (name) => readFile(new URL(name, root), "utf8");
 test("pagina B3 possui as secoes do painel e arquivos versionados", async () => {
   const html = await read("b3.html");
   for (const section of ["resumo", "forca", "commodities", "bolsas", "analise", "daytrade", "noticias", "corretoras", "contratos"]) assert.match(html, new RegExp(`data-panel="${section}"`));
-  assert.match(html, /b3\.css\?v=30/); assert.match(html, /b3\.js\?v=30/);
+  assert.match(html, /b3\.css\?v=31/); assert.match(html, /b3\.js\?v=31/);
+});
+
+test("WIN e WDO usam automaticamente o contrato vigente", async () => {
+  const [{ frontSymbols }, futures, brokers, client, html] = await Promise.all([import("../netlify/functions/_b3-contracts.mjs"), read("netlify/functions/b3-futures.mjs"), read("netlify/functions/b3-brokers.mjs"), read("b3.js"), read("b3.html")]);
+  assert.deepEqual({ WIN: frontSymbols(new Date("2026-12-03T12:00:00-03:00")).WIN, WDO: frontSymbols(new Date("2026-12-03T12:00:00-03:00")).WDO }, { WIN: "WINZ26", WDO: "WDOF27" });
+  assert.equal(frontSymbols(new Date("2026-12-16T12:00:00-03:00")).WIN, "WINZ26");
+  assert.equal(frontSymbols(new Date("2026-12-17T12:00:00-03:00")).WIN, "WING27");
+  assert.equal(frontSymbols(new Date("2026-11-30T12:00:00-03:00")).WDO, "WDOZ26");
+  assert.equal(frontSymbols(new Date("2026-12-01T12:00:00-03:00")).WDO, "WDOF27");
+  assert.equal(frontSymbols(new Date("2027-01-01T12:00:00-03:00")).WDO, "WDOF27");
+  assert.equal(frontSymbols(new Date("2027-01-04T12:00:00-03:00")).WDO, "WDOG27");
+  assert.match(futures, /frontSymbols/); assert.doesNotMatch(futures, /symbols=WINZ26,WDOZ26/); assert.match(brokers, /\.\/_b3-contracts\.mjs/);
+  assert.match(client, /Códigos vigentes/); assert.match(html, /primeiro pregão mensal/); assert.match(html, /quarta-feira mais próxima do dia 15/);
 });
 
 test("corretoras mostra doze participantes, pressao atual e historico diario", async () => {
