@@ -31,8 +31,8 @@ test("relatorio calcula usuarios unicos recorrentes e jornada do Onde Comer", ()
 });
 
 test("publicacao renova os ativos do site e do painel", () => {
-  assert.match(indexHtml, /script\.js\?v=889/);
-  assert.match(indexHtml, /service-worker\.js\?v=1132/);
-  assert.match(panelHtml, /painel\.css\?v=642/);
-  assert.match(panelHtml, /painel\.js\?v=955/);
+  assert.match(indexHtml, /script\.js\?v=890/);
+  assert.match(indexHtml, /service-worker\.js\?v=1133/);
+  assert.match(panelHtml, /painel\.css\?v=643/);
+  assert.match(panelHtml, /painel\.js\?v=956/);
 });

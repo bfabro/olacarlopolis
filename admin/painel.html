@@ -6,7 +6,7 @@
   <title>Painel Admin - Ola Carlopolis</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   <link rel="icon" href="../images/img_padrao_site/logo_1.png">
-  <link rel="stylesheet" href="painel.css?v=642">
+  <link rel="stylesheet" href="painel.css?v=643">
   <link rel="stylesheet" href="casas-veraneio-admin.css?v=4">
 </head>
 <body>
@@ -65,6 +65,7 @@
           <button data-view="combustiveisConfig" data-master="true"><i class="fa-solid fa-gas-pump"></i> Preço de combustível</button>
           <button data-view="gestaoTerrenos" data-master="true"><i class="fa-solid fa-map-location-dot"></i> Gestão de terrenos</button>
           <button data-view="pescaConfig" data-master="true"><i class="fa-solid fa-fish-fins"></i> CarloPesca</button>
+          <button data-view="prismaDecisoesConfig" data-master="true"><i class="fa-solid fa-diamond"></i> Prisma das Decisões</button>
           <button data-view="xadrezConfig" data-master="true"><i class="fa-solid fa-chess"></i> Xadrez</button>
         </section>
         <section class="nav-admin-group nav-theme-overview" data-role="staff">
@@ -3501,6 +3502,37 @@
           <button id="fishingResetRanking" type="button" class="danger-button"><i class="fa-solid fa-rotate"></i> Arquivar e zerar ranking</button>
         </section>
       </section>
+      <section id="prismaDecisoesConfigView" class="panel-view hidden">
+        <section class="panel-card prisma-decisions-admin-card">
+          <div class="section-head">
+            <div>
+              <h2><i class="fa-solid fa-diamond"></i> Prisma das Decisões</h2>
+              <p>Ative ou pause o jogo público e personalize sua apresentação na área de Jogos.</p>
+            </div>
+            <span id="prismaDecisoesAdminStatus" class="badge">Ativo</span>
+          </div>
+          <form id="prismaDecisoesConfigForm" class="grid-form">
+            <label class="check-row wide">
+              <input id="prismaDecisoesConfigActive" type="checkbox">
+              Exibir o jogo Prisma das Decisões no site público
+            </label>
+            <label class="wide">Nome público do jogo
+              <input id="prismaDecisoesConfigName" maxlength="80" placeholder="Prisma das Decisões">
+            </label>
+            <label class="wide">Descrição pública
+              <textarea id="prismaDecisoesConfigDescription" rows="3" maxlength="220" placeholder="Uma jornada de escolhas, perguntas e consequências."></textarea>
+            </label>
+            <div class="prisma-decisions-admin-summary wide">
+              <article><i class="fa-solid fa-users"></i><span>Jogadores no ranking</span><strong id="prismaDecisoesRankingCount">0</strong></article>
+              <article><i class="fa-solid fa-infinity"></i><span>Modo de jogo</span><strong>Perguntas infinitas</strong></article>
+              <article><i class="fa-solid fa-scale-balanced"></i><span>Pontuação</span><strong>+1 / −1</strong></article>
+            </div>
+            <div class="form-actions wide">
+              <button type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar configuração</button>
+            </div>
+          </form>
+        </section>
+      </section>
       <section id="xadrezConfigView" class="panel-view hidden">
         <section class="panel-card">
           <div class="section-head">
@@ -3663,6 +3695,6 @@
     </div>
   </div>
   <script src="../basic-listings.js?v=82"></script>
-  <script type="module" src="painel.js?v=955"></script>
+  <script type="module" src="painel.js?v=956"></script>
 </body>
 </html>

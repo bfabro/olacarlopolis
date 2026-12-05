@@ -1,0 +1,100 @@
+.prisma-decisoes-active .content_area { padding: 0 !important; overflow: visible; }
+.prisma-game { --ink:#eaf5ff; min-height: min(820px, calc(100vh - 28px)); color: var(--ink); font-family: Inter, system-ui, sans-serif; }
+.prisma-game * { box-sizing: border-box; }
+.prisma-screen { position:relative; display:flex; min-height:min(820px, calc(100vh - 28px)); flex-direction:column; gap:24px; overflow:hidden; padding:22px clamp(16px,4vw,42px) 34px; border-radius:24px; background:radial-gradient(circle at 50% 0,#243b64 0,#101a33 40%,#080d1b 100%); isolation:isolate; }
+.prisma-topbar { position:relative; z-index:20; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; }
+.prisma-topbar>div { display:grid; gap:2px; text-align:center; }
+.prisma-topbar>div span { font-weight:900; letter-spacing:.03em; }
+.prisma-topbar>div small { color:#a9bbd7; }
+.prisma-topbar button,.prisma-primary,.prisma-secondary { min-height:42px; border:0; border-radius:13px; padding:10px 15px; font-weight:850; cursor:pointer; }
+.prisma-topbar button { color:#dbeafe; background:rgba(255,255,255,.09); }
+.prisma-topbar button:first-child { justify-self:start; }
+.prisma-topbar button:last-child { justify-self:end; }
+.prisma-primary { color:#0b1120; background:linear-gradient(135deg,#67e8f9,#c4b5fd); box-shadow:0 12px 28px rgba(103,232,249,.18); }
+.prisma-primary:disabled { cursor:not-allowed; filter:grayscale(1); opacity:.5; }
+.prisma-secondary { color:#dbeafe; background:#24324c; }
+.prisma-intro,.prisma-lab-copy,.prisma-number-copy { position:relative; z-index:2; max-width:760px; margin:24px auto 0; text-align:center; }
+.prisma-eyebrow,.prisma-number-copy>span { color:#67e8f9; font-size:.76rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase; }
+.prisma-intro h1,.prisma-lab-copy h1,.prisma-number-copy h1 { margin:9px 0 7px; font-size:clamp(2rem,6vw,4.3rem); line-height:.95; }
+.prisma-intro p,.prisma-lab-copy p,.prisma-number-copy p { margin:0; color:#b7c7de; font-size:clamp(.95rem,2vw,1.08rem); }
+.prisma-character-grid { position:relative; z-index:2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; width:min(900px,100%); margin:10px auto 0; }
+.prisma-character { display:grid; gap:10px; place-items:center; min-width:0; padding:18px 12px; border:1px solid rgba(255,255,255,.12); border-radius:22px; color:#eaf5ff; background:rgba(15,25,50,.78); cursor:pointer; transition:.2s ease; }
+.prisma-character:hover,.prisma-character.is-selected { transform:translateY(-5px); border-color:var(--character); box-shadow:0 0 0 3px color-mix(in srgb,var(--character) 25%,transparent),0 18px 42px rgba(0,0,0,.3); }
+.prisma-character strong { font-size:1rem; }
+.prisma-character small { min-height:34px; color:#aebed6; line-height:1.35; }
+.prisma-character-portrait { position:relative; display:block; width:120px; height:150px; overflow:hidden; border-radius:60px 60px 28px 28px; background:linear-gradient(#9bd8ff,#dff5ff 60%,var(--character) 61%); }
+.prisma-character-portrait .face { position:absolute; z-index:3; top:35px; left:32px; width:58px; height:70px; border-radius:48% 48% 44% 44%; background:#d9956c; box-shadow:inset -8px -4px rgba(120,60,42,.08); }
+.prisma-character-portrait .hair { position:absolute; z-index:4; top:17px; left:24px; width:74px; height:55px; border-radius:52% 52% 35% 35%; background:#301e25; }
+.prisma-character-portrait.hair-curly .hair { box-shadow:-11px 10px #301e25,11px 9px #301e25,-13px 27px #301e25,13px 27px #301e25; }
+.prisma-character-portrait.hair-short .hair { height:40px; clip-path:polygon(0 0,100% 0,88% 82%,62% 56%,44% 88%,23% 55%,0 92%); }
+.prisma-character-portrait.hair-long .hair { height:105px; border-radius:52% 52% 38% 38%; }
+.prisma-character-portrait .eye { position:absolute; top:28px; width:7px; height:8px; border-radius:50%; background:#241c24; }
+.prisma-character-portrait .eye.left { left:14px; }.prisma-character-portrait .eye.right { right:14px; }
+.prisma-character-portrait .nose { position:absolute; top:39px; left:27px; width:5px; height:8px; border-left:2px solid rgba(90,40,30,.35); }
+.prisma-character-portrait .mouth { position:absolute; left:21px; bottom:12px; width:17px; height:7px; border-bottom:3px solid #7f3545; border-radius:50%; }
+.prisma-character-portrait .neck { position:absolute; z-index:2; top:94px; left:49px; width:24px; height:24px; background:#d9956c; }
+.prisma-character-portrait .outfit { position:absolute; z-index:1; bottom:-18px; left:14px; width:94px; height:70px; border-radius:45px 45px 0 0; background:var(--character); }
+.prisma-character-screen>.prisma-primary { position:relative; z-index:2; align-self:center; min-width:min(420px,100%); }
+.prisma-light-stage { --light-x:50%; --light-y:75%; position:relative; z-index:2; min-height:480px; width:min(980px,100%); margin:auto; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:24px; background:linear-gradient(#121b32 0 48%,#11172a 49% 100%); touch-action:none; }
+.prisma-wall { position:absolute; inset:0 0 48%; display:grid; place-items:center; border-bottom:8px solid #273653; background:repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 2px,transparent 2px 90px),linear-gradient(#17213a,#202d4a); }
+.prisma-projection { display:grid; gap:8px; width:min(620px,88%); min-height:145px; place-items:center; padding:16px; border:1px solid rgba(103,232,249,.22); border-radius:20px; color:#dffcff; background:rgba(7,13,27,.6); box-shadow:inset 0 0 50px rgba(103,232,249,.08); }
+.prisma-projection>span { font-size:.78rem; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+.prisma-projection>div { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; }
+.prisma-projection b { display:grid; min-width:49px; height:49px; place-items:center; border-radius:50%; color:#07111f; background:#d9fbff; box-shadow:0 0 28px #67e8f9; font-size:1.2rem; }
+.prisma-projection small { color:#a8bdd6; }
+.prisma-crystals { position:absolute; inset:auto 6% 14% 6%; display:grid; grid-template-columns:repeat(3,1fr); align-items:end; gap:9%; }
+.prisma-crystal { display:grid; gap:5px; place-items:center; border:0; color:#eaf5ff; background:transparent; cursor:pointer; }
+.crystal-shape { position:relative; display:block; width:105px; height:135px; margin-bottom:7px; clip-path:polygon(50% 0,100% 48%,50% 100%,0 48%); background:linear-gradient(135deg,#fff 0,var(--prism) 34%,#243255 72%,var(--prism) 100%); opacity:.7; transition:.2s; }
+.crystal-shape i { position:absolute; left:50%; top:50%; width:2px; height:64%; transform-origin:0 0; transform:rotate(calc(var(--facet) * 45deg)); background:rgba(255,255,255,.55); }
+.prisma-crystal.is-lit .crystal-shape { opacity:1; filter:drop-shadow(0 0 22px var(--prism)); transform:translateY(-7px) scale(1.05); }
+.prisma-crystal strong { font-size:.84rem; }.prisma-crystal small { max-width:170px; color:#90a4c2; font-size:.68rem; }
+.prisma-beam { position:absolute; z-index:5; left:var(--light-x); top:var(--light-y); width:260px; height:360px; transform:translate(-50%,-96%); clip-path:polygon(43% 100%,57% 100%,100% 0,0 0); background:linear-gradient(to top,rgba(255,255,210,.16),rgba(255,255,220,.02)); pointer-events:none; opacity:0; }
+.prisma-light-stage.is-aiming .prisma-beam { opacity:1; }
+.prisma-flashlight { position:absolute; z-index:6; left:var(--light-x); top:var(--light-y); display:grid; width:54px; height:54px; place-items:center; transform:translate(-50%,-50%); border:4px solid #6b7280; border-radius:50%; color:#fff6b7; background:#111827; box-shadow:0 0 20px rgba(255,246,183,.45); pointer-events:none; }
+.prisma-lab-screen>.prisma-primary { align-self:center; min-width:min(430px,100%); }
+.prisma-number-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:16px; width:min(900px,100%); margin:20px auto; }
+.prisma-number-grid button { display:grid; gap:4px; padding:20px 12px; border:1px solid rgba(255,255,255,.13); border-radius:18px; color:#dceeff; background:rgba(19,31,58,.85); cursor:pointer; transition:.18s; }
+.prisma-number-grid button:hover { transform:translateY(-4px); border-color:#67e8f9; box-shadow:0 14px 34px rgba(0,0,0,.25); }
+.prisma-number-grid button span { font-size:2.1rem; font-weight:950; }.prisma-number-grid button small { color:#9eb0cb; }
+.prisma-modal { position:fixed; z-index:99999; inset:0; display:grid; place-items:center; padding:18px; background:rgba(2,6,23,.84); backdrop-filter:blur(10px); }
+.prisma-modal>section,.prisma-modal>form { position:relative; display:grid; gap:14px; width:min(520px,100%); padding:28px; border:1px solid rgba(255,255,255,.14); border-radius:24px; color:#eaf5ff; background:#121c32; box-shadow:0 30px 80px rgba(0,0,0,.48); text-align:center; }
+.prisma-modal h2,.prisma-modal p { margin:0; }.prisma-modal p { color:#aebed6; }
+.prisma-modal>section>div:last-child,.prisma-modal>form>div:last-child { display:flex; justify-content:center; gap:10px; }
+.prisma-modal-icon { display:grid; width:58px; height:58px; place-items:center; margin:auto; border-radius:18px; color:#0b1120; background:linear-gradient(135deg,#67e8f9,#c4b5fd); font-size:1.35rem; }
+.prisma-modal label { display:grid; gap:7px; text-align:left; font-weight:800; }.prisma-modal input { width:100%; min-height:48px; border:1px solid #3a4a69; border-radius:12px; padding:10px 12px; color:#fff; background:#0c1427; }
+.prisma-modal [data-name-error] { min-height:18px; color:#fda4af; }.prisma-modal-close { position:absolute; top:12px; right:14px; border:0; color:#c7d5ea; background:transparent; font-size:1.8rem; cursor:pointer; }
+.prisma-question-screen { --block:#67e8f9; background:linear-gradient(180deg,#0b1830 0,#142f4c 46%,#13233a 100%); }
+.prisma-scene { position:absolute; z-index:-1; inset:0; overflow:hidden; opacity:.7; }
+.scene-sun { position:absolute; top:18%; right:12%; width:90px; height:90px; border-radius:50%; background:var(--block); box-shadow:0 0 80px var(--block); }
+.scene-back,.scene-mid,.scene-front { position:absolute; inset:auto -5% 0; height:46%; clip-path:polygon(0 62%,13% 28%,26% 60%,39% 18%,54% 66%,69% 28%,82% 58%,100% 20%,100% 100%,0 100%); background:#142842; }
+.scene-mid { height:35%; background:#173957; transform:scaleX(-1); }.scene-front { height:22%; background:#0d2438; }
+.scene-floresta .scene-front,.scene-biblioteca .scene-front { clip-path:polygon(0 45%,8% 5%,13% 48%,23% 0,30% 54%,42% 9%,50% 52%,63% 0,71% 55%,84% 8%,92% 48%,100% 0,100% 100%,0 100%); }
+.scene-oceano .scene-mid,.scene-oceano .scene-front { clip-path:polygon(0 30%,12% 20%,25% 32%,38% 18%,50% 30%,65% 16%,80% 31%,100% 18%,100% 100%,0 100%); background:#075985; }
+.scene-deserto .scene-mid,.scene-deserto .scene-front { clip-path:ellipse(70% 55% at 50% 100%); background:#92400e; }
+.scene-espaco .prisma-scene { background-image:radial-gradient(#fff 1px,transparent 1px); background-size:43px 43px; }.scene-espaco .scene-back { display:none; }
+.prisma-scorebar { position:relative; z-index:3; display:flex; flex-wrap:wrap; justify-content:center; gap:12px 25px; align-items:center; width:min(780px,100%); margin:20px auto 0; padding:10px 16px; border:1px solid rgba(255,255,255,.12); border-radius:999px; background:rgba(4,10,25,.62); }
+.prisma-scorebar strong { color:#bbf7d0; font-size:1.15rem; }.prisma-scorebar strong.is-negative { color:#fda4af; }
+.prisma-question-card { position:relative; z-index:3; display:grid; gap:18px; width:min(780px,100%); margin:auto; padding:clamp(22px,5vw,42px); border:1px solid rgba(255,255,255,.14); border-top:5px solid var(--block); border-radius:26px; background:rgba(7,14,31,.9); box-shadow:0 28px 80px rgba(0,0,0,.38); }
+.prisma-question-card h1 { margin:0; font-size:clamp(1.35rem,4vw,2.35rem); line-height:1.2; text-align:center; }
+.prisma-question-count { color:var(--block); font-size:.75rem; font-weight:900; letter-spacing:.1em; text-align:center; text-transform:uppercase; }
+.prisma-answer-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.prisma-answer-grid button { display:flex; align-items:center; gap:12px; min-height:82px; border:1px solid #354663; border-radius:17px; padding:14px; color:#e7f2ff; background:#16233b; font-weight:800; text-align:left; cursor:pointer; }
+.prisma-answer-grid button:hover { border-color:var(--block); transform:translateY(-2px); }.prisma-answer-grid button span { display:grid; flex:0 0 38px; height:38px; place-items:center; border-radius:12px; color:#08111f; background:var(--block); }
+.prisma-question-reflection { margin:0; color:#91a5c3; font-size:.85rem; text-align:center; }
+.prisma-feedback { padding:14px; border-radius:15px; text-align:center; background:rgba(255,255,255,.06); }.prisma-feedback p { margin:5px 0 0; color:#b8c8dc; }
+.prisma-question-card.is-correct { border-color:#22c55e; }.prisma-question-card.is-wrong { border-color:#ef4444; }
+.prisma-ranking-modal>section { width:min(620px,100%); max-height:min(760px,88vh); }
+.prisma-ranking-list { display:grid; gap:8px; overflow:auto; text-align:left; }
+.prisma-ranking-list article { display:grid; grid-template-columns:38px 1fr auto; gap:10px; align-items:center; padding:10px; border:1px solid #2d3d59; border-radius:13px; background:#17233a; }
+.prisma-ranking-list article.is-me { border-color:#67e8f9; background:#17334a; }.prisma-ranking-list article>b { display:grid; width:32px; height:32px; place-items:center; border-radius:50%; background:#283954; }.prisma-ranking-list article span { display:grid; }.prisma-ranking-list small { color:#91a5c3; }.prisma-ranking-list em { color:#fde68a; font-style:normal; font-weight:900; }
+.prisma-unavailable { display:grid; min-height:520px; place-items:center; align-content:center; gap:12px; padding:30px; border-radius:22px; color:#eaf5ff; background:#101a33; text-align:center; }.prisma-unavailable>i { color:#67e8f9; font-size:3rem; }.prisma-unavailable h2,.prisma-unavailable p { margin:0; }.prisma-unavailable button { border:0; border-radius:12px; padding:11px 17px; font-weight:800; cursor:pointer; }
+@media (max-width:720px) {
+  .prisma-game,.prisma-screen { min-height:100dvh; border-radius:0; }
+  .prisma-screen { padding:14px 12px 24px; gap:16px; }
+  .prisma-topbar { grid-template-columns:auto 1fr auto; }.prisma-topbar button { padding:9px 10px; font-size:.76rem; }.prisma-topbar>div small { display:none; }
+  .prisma-character-grid { grid-template-columns:1fr; }.prisma-character { grid-template-columns:90px 1fr; text-align:left; }.prisma-character-portrait { grid-row:span 2; width:82px; height:105px; transform:scale(.8); margin:-12px; }.prisma-character small { min-height:0; }
+  .prisma-light-stage { min-height:500px; }.prisma-wall { inset:0 0 55%; }.prisma-crystals { inset:auto 2% 10% 2%; gap:2%; }.crystal-shape { width:76px; height:100px; }.prisma-crystal strong { font-size:.68rem; }.prisma-crystal small { display:none; }
+  .prisma-projection b { min-width:38px; height:38px; font-size:.95rem; }.prisma-number-grid { grid-template-columns:repeat(2,1fr); }
+  .prisma-answer-grid { grid-template-columns:1fr; }.prisma-answer-grid button { min-height:68px; }.prisma-scorebar { border-radius:18px; font-size:.76rem; }
+  .prisma-modal>section>div:last-child,.prisma-modal>form>div:last-child { flex-direction:column-reverse; }.prisma-modal>section>div:last-child button,.prisma-modal>form>div:last-child button { width:100%; }
+}

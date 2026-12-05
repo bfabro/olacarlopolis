@@ -3972,6 +3972,56 @@ body.terrain-owner-detail-open {
   }
 }
 
+.prisma-decisions-admin-card {
+  --section-accent: #8b5cf6;
+  background: linear-gradient(145deg, #fff 0%, #f5f3ff 100%);
+}
+
+.prisma-decisions-admin-card .section-head h2 i {
+  margin-right: 7px;
+  color: #7c3aed;
+}
+
+#prismaDecisoesAdminStatus.is-inactive {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.prisma-decisions-admin-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.prisma-decisions-admin-summary article {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  gap: 3px 10px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid #ddd6fe;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .82);
+}
+
+.prisma-decisions-admin-summary i {
+  grid-row: span 2;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 12px;
+  color: #fff;
+  background: #7c3aed;
+}
+
+.prisma-decisions-admin-summary span { color: #64748b; font-size: .76rem; }
+.prisma-decisions-admin-summary strong { color: #312e81; }
+
+@media (max-width: 720px) {
+  .prisma-decisions-admin-summary { grid-template-columns: 1fr; }
+}
+
 .panel-card {
   padding: 8px;
 }

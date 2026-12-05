@@ -513,6 +513,17 @@
           }
         }
       },
+      "prismaDecisoes": {
+        "config": {
+          ".write": "auth != null && root.child('usuariosByUid').child(auth.uid).child('role').val() === 'master'"
+        },
+        "ranking": {
+          ".write": true
+        },
+        "sessions": {
+          ".write": true
+        }
+      },
       "$other": {
         ".write": true
       }

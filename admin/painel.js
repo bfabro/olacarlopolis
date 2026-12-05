@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 960,
-  label: "v960",
+  numero: 961,
+  label: "v961",
   data: "2026-12-05",
-  nota: "Relatório de acessos identifica visitantes anônimos, recorrência e jornadas de navegação."
+  nota: "Admin Master controla o novo jogo Prisma das Decisões, com ranking e perguntas infinitas."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -319,6 +319,7 @@ let state = {
   sobreNos: {},
   olaPescaConfig: {},
   xadrezConfig: {},
+  prismaDecisoesConfig: {},
   beneficios: [],
   beneficiosUtilizacoes: [],
   beneficiosUtilizacoesLegacy: [],
@@ -950,6 +951,7 @@ const views = {
   combustiveisPrecos: $("combustiveisPrecosView"),
   sobreNos: $("sobreNosView"),
   pescaConfig: $("pescaConfigView"),
+  prismaDecisoesConfig: $("prismaDecisoesConfigView"),
   xadrezConfig: $("xadrezConfigView"),
   storiesComerciais: $("storiesComerciaisView"),
   usuarios: $("usuariosView"),
@@ -993,6 +995,7 @@ const viewCopy = {
   combustiveisConfig: ["Preço Combustível", "Busque postos da ANP, selecione os publicados e atualize os preços de bomba."],
   sobreNos: ["Sobre nós", "Edite o conteúdo institucional apresentado no site público."],
   pescaConfig: ["CarloPesca", "Gerencie rodadas, campeonatos, etapas e premiações."],
+  prismaDecisoesConfig: ["Prisma das Decisões", "Ative ou pause o jogo infinito de escolhas e consequências."],
   xadrezConfig: ["Xadrez", "Configure campeonato e premio do jogo de xadrez."],
   usuarios: ["Usuarios", "Crie acessos e vincule clientes."],
   minhaEmpresa: ["Minha empresa", "Edite os dados liberados para seu cadastro."],
@@ -1383,7 +1386,7 @@ function canAccessView(viewName) {
     if (viewName === "combustiveisConfig") return isMaster();
     if (viewName === "novidadesConfig") return isMaster();
     if (viewName === "sobreNos") return isMaster();
-    if (viewName === "pescaConfig" || viewName === "xadrezConfig") return isMaster();
+    if (viewName === "pescaConfig" || viewName === "prismaDecisoesConfig" || viewName === "xadrezConfig") return isMaster();
     if (viewName === "storiesComerciais") return isMaster();
     return true;
   }
@@ -3059,6 +3062,7 @@ async function loadAllData(onProgress = null) {
     novidadesSnap,
     sobreNosSnap,
     olaPescaConfigSnap,
+    prismaDecisoesConfigSnap,
     xadrezConfigSnap,
     exclusoesSnap,
     cliquesBotoesSnap,
@@ -3107,6 +3111,7 @@ async function loadAllData(onProgress = null) {
     getPanelSnapshot("novidades", { enabled: isMaster() }),
     getPanelSnapshot("configuracoes/sobreNos"),
     getPanelSnapshot("jogos/olaPesca/config", { enabled: isMaster() }),
+    getPanelSnapshot("jogos/prismaDecisoes/config", { enabled: isMaster() }),
     getPanelSnapshot("jogos/xadrez/config"),
     getPanelSnapshot("auditoriaExclusoes", { enabled: isMaster() }),
     getPanelSnapshot("cliquesPorBotao", { enabled: false }),
@@ -3291,6 +3296,7 @@ async function loadAllData(onProgress = null) {
   state.novidades.sort((a, b) => Number(b.dataCriacao || b.createdAt || 0) - Number(a.dataCriacao || a.createdAt || 0));
   state.sobreNos = sobreNosSnap.exists() ? sobreNosSnap.val() : {};
   state.olaPescaConfig = olaPescaConfigSnap.exists() ? olaPescaConfigSnap.val() : {};
+  state.prismaDecisoesConfig = prismaDecisoesConfigSnap.exists() ? prismaDecisoesConfigSnap.val() : {};
   state.xadrezConfig = xadrezConfigSnap.exists() ? xadrezConfigSnap.val() : {};
   state.exclusoes = [];
   if (exclusoesSnap.exists()) {
@@ -10485,6 +10491,7 @@ function switchView(name) {
   if (target === "novidadesConfig") renderNovidadesConfig();
   if (target === "sobreNos") renderSobreNosSettings();
   if (target === "pescaConfig") renderFishingAdmin();
+  if (target === "prismaDecisoesConfig") renderPrismaDecisoesConfig();
   if (target === "xadrezConfig") renderXadrezConfig();
   if (target === "storiesComerciais") renderStoriesComerciaisView();
   if (target === "beneficios") renderBenefitsView();
@@ -11111,6 +11118,25 @@ async function resetFishingFreeRanking() {
   renderFishingAdmin();
   showToast("Ranking arquivado. A nova rodada começou zerada.");
 }
+async function renderPrismaDecisoesConfig() {
+  if (!$("prismaDecisoesConfigForm")) return;
+  const config = state.prismaDecisoesConfig || {};
+  const active = config.ativo !== false;
+  $("prismaDecisoesConfigActive").checked = active;
+  $("prismaDecisoesConfigName").value = config.nome || "Prisma das Decisões";
+  $("prismaDecisoesConfigDescription").value = config.descricao || "Ilumine prismas, escolha um caminho e enfrente perguntas em uma jornada infinita de decisões e consequências.";
+  if ($("prismaDecisoesAdminStatus")) {
+    $("prismaDecisoesAdminStatus").textContent = active ? "Ativo" : "Pausado";
+    $("prismaDecisoesAdminStatus").classList.toggle("is-inactive", !active);
+  }
+  try {
+    const rankingSnapshot = await get(ref(db, "jogos/prismaDecisoes/ranking"));
+    if ($("prismaDecisoesRankingCount")) $("prismaDecisoesRankingCount").textContent = String(rankingSnapshot.numChildren());
+  } catch (error) {
+    if ($("prismaDecisoesRankingCount")) $("prismaDecisoesRankingCount").textContent = "-";
+  }
+}
+
 function renderXadrezConfig() {
   if (!$("xadrezConfigForm")) return;
   const config = state.xadrezConfig || {};
@@ -31467,6 +31493,24 @@ function bindEvents() {
       console.error("Falha ao iniciar nova rodada de pesca.", error);
       showToast("Não foi possível arquivar e zerar o ranking.");
     }
+  });
+  $("prismaDecisoesConfigForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!isMaster()) {
+      showToast("Somente o Admin Master pode alterar o Prisma das Decisões.");
+      return;
+    }
+    const payload = {
+      ativo: $("prismaDecisoesConfigActive")?.checked !== false,
+      nome: $("prismaDecisoesConfigName")?.value.trim().slice(0, 80) || "Prisma das Decisões",
+      descricao: $("prismaDecisoesConfigDescription")?.value.trim().slice(0, 220) || "Uma jornada de escolhas, perguntas e consequências.",
+      updatedAt: serverTimestamp(),
+      updatedBy: state.user?.uid || ""
+    };
+    await update(ref(db, "jogos/prismaDecisoes/config"), payload);
+    state.prismaDecisoesConfig = payload;
+    await renderPrismaDecisoesConfig();
+    showToast(payload.ativo ? "Prisma das Decisões ativado." : "Prisma das Decisões pausado.");
   });
   $("xadrezConfigForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();

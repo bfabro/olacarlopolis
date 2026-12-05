@@ -3,7 +3,7 @@
 // Use somente admin/painel.html, que cria usuarios via Firebase Auth e perfis por UID.
 
 
-// Release do site v725.
+// Release do site v726.
 const recursosDinamicosSite = new Map();
 
 function carregarScriptSite(src, chave = src) {
@@ -83,6 +83,23 @@ async function abrirOlaPesca() {
     window.mostrarOlaPesca?.();
   } catch (error) {
     console.error("Nao foi possivel abrir o CarloPesca.", error);
+    mostrarToast("Nao foi possivel carregar o jogo agora.");
+  }
+}
+
+async function carregarPrismaDecisoes() {
+  await Promise.all([
+    carregarEstiloSite("prisma-decisoes.css?v=1", "prisma-decisoes-css"),
+    carregarScriptSite("prisma-decisoes.js?v=1", "prisma-decisoes-js")
+  ]);
+}
+
+async function abrirPrismaDecisoes() {
+  try {
+    await carregarPrismaDecisoes();
+    window.mostrarPrismaDecisoes?.();
+  } catch (error) {
+    console.error("Nao foi possivel abrir o Prisma das Decisoes.", error);
     mostrarToast("Nao foi possivel carregar o jogo agora.");
   }
 }
@@ -8028,6 +8045,7 @@ carlopdiesel:"s",
     event?.stopPropagation?.();
     event?.stopImmediatePropagation?.();
     window.destroyOlaPesca?.();
+    window.destroyPrismaDecisoes?.();
     if (jogo === "ola-pesca") {
       if (location.hash !== "#ola-pesca") history.pushState(null, "", "#ola-pesca");
       abrirOlaPesca();
@@ -8043,6 +8061,11 @@ carlopdiesel:"s",
       mostrarXadrez();
       return false;
     }
+    if (jogo === "prisma-decisoes") {
+      if (location.hash !== "#prisma-decisoes") history.pushState(null, "", "#prisma-decisoes");
+      abrirPrismaDecisoes();
+      return false;
+    }
     if (jogo === "tetrix") {
       if (location.hash !== "#tetrix") history.pushState(null, "", "#tetrix");
       mostrarTetrix();
@@ -8055,6 +8078,7 @@ carlopdiesel:"s",
 
   function mostrarJogos() {
     window.destroyOlaPesca?.();
+    window.destroyPrismaDecisoes?.();
     if (window.xadrezTimerId) {
       clearInterval(window.xadrezTimerId);
       window.xadrezTimerId = null;
@@ -8078,6 +8102,16 @@ carlopdiesel:"s",
           </div>
           <div class="game-actions">
             <button id="btnJogarOlaPesca" class="btn-play" type="button" data-game="ola-pesca" onclick="return window.abrirJogoOlaCarlopolis(event, 'ola-pesca')">Jogar</button>
+          </div>
+        </div>
+        <div id="prismaDecisoesGameCard" class="game-item game-item-prisma">
+          <div class="game-icon"><i class="fa-solid fa-diamond" style="color:#8b5cf6"></i></div>
+          <div class="game-body">
+            <div class="game-title">Prisma das Decisões</div>
+            <div class="game-desc">Ilumine prismas, escolha um caminho e enfrente perguntas em uma jornada infinita de decisões e consequências.</div>
+          </div>
+          <div class="game-actions">
+            <button id="btnJogarPrismaDecisoes" class="btn-play" type="button" data-game="prisma-decisoes" onclick="return window.abrirJogoOlaCarlopolis(event, 'prisma-decisoes')">Jogar</button>
           </div>
         </div>
         <!-- Jogo 2: Capivarinha -->
@@ -8141,8 +8175,20 @@ carlopdiesel:"s",
     area.innerHTML = html;
 
     area.querySelector("#btnJogarOlaPesca")?.addEventListener("click", (e) => abrirJogoOlaCarlopolis(e, "ola-pesca"));
+    area.querySelector("#btnJogarPrismaDecisoes")?.addEventListener("click", (e) => abrirJogoOlaCarlopolis(e, "prisma-decisoes"));
     area.querySelector("#btnJogarCapivarinha")?.addEventListener("click", (e) => abrirJogoOlaCarlopolis(e, "canos"));
     area.querySelector("#btnJogarXadrez")?.addEventListener("click", (e) => abrirJogoOlaCarlopolis(e, "xadrez"));
+    const prismaCard = area.querySelector("#prismaDecisoesGameCard");
+    if (prismaCard && window.firebase?.database) {
+      firebase.database().ref("jogos/prismaDecisoes/config").once("value")
+        .then((snapshot) => {
+          const config = snapshot.val() || {};
+          prismaCard.classList.toggle("hidden", config.ativo === false);
+          if (config.nome) prismaCard.querySelector(".game-title").textContent = config.nome;
+          if (config.descricao) prismaCard.querySelector(".game-desc").textContent = config.descricao;
+        })
+        .catch(() => prismaCard.classList.remove("hidden"));
+    }
   }
 
 
@@ -10109,6 +10155,7 @@ ${(cardapioVisivel(est) || getContatosEstabelecimento(est).length) ? `
     const h = (location.hash || "").replace("#", "");
     if (h === "jogos") mostrarJogos();
     else if (h === "ola-pesca") abrirOlaPesca();
+    else if (h === "prisma-decisoes") abrirPrismaDecisoes();
     else if (h === "tetrix") mostrarTetrix();
     else if (h === "canos") mostrarCanos();
     else if (h === "xadrez") mostrarXadrez();
@@ -10118,6 +10165,7 @@ ${(cardapioVisivel(est) || getContatosEstabelecimento(est).length) ? `
     const h = (location.hash || "").replace("#", "");
     if (h === "jogos") mostrarJogos();
     else if (h === "ola-pesca") abrirOlaPesca();
+    else if (h === "prisma-decisoes") abrirPrismaDecisoes();
     else if (h === "tetrix") mostrarTetrix();
     else if (h === "canos") mostrarCanos();
     else if (h === "xadrez") mostrarXadrez();
@@ -27540,6 +27588,7 @@ ${servicosIniciaisLoja.length ? `
   async function handleHashRoute() {
     const h = (location.hash || "").toLowerCase();
     if (h !== "#ola-pesca") window.destroyOlaPesca?.();
+    if (h !== "#prisma-decisoes") window.destroyPrismaDecisoes?.();
     atualizarVisibilidadeHomeQuickBanner();
     if (h && !ADMIN_CLIENTES_LOADED) {
       aplicarDadosAdminClientesEmSegundoPlano(() => handleHashRoute());
@@ -27553,6 +27602,7 @@ ${servicosIniciaisLoja.length ? `
     if (h === "#coletalixo" || h === "#menucoletralixo") return montarPaginaColetaLixo();
     if (h === "#jogos") { return mostrarJogos(); }
     if (h === "#ola-pesca") { return abrirOlaPesca(); }
+    if (h === "#prisma-decisoes") { return abrirPrismaDecisoes(); }
     if (h === "#canos") { return mostrarCanos(); }
     if (h === "#xadrez") { return mostrarXadrez(); }
     if (h === "#grupos") { return mostrarGruposWhatsApp(); }
@@ -28926,7 +28976,7 @@ document.addEventListener("click", (event) => {
 function estaNosJogos() {
   // via hash OU pela presença de um container de jogo
   const h = (location.hash || '').toLowerCase();
-  if (h.includes('jogos') || h.includes('tetrix') || h.includes('canos') || h.includes('xadrez')) return true;
+  if (h.includes('jogos') || h.includes('tetrix') || h.includes('canos') || h.includes('xadrez') || h.includes('prisma-decisoes')) return true;
   return !!document.querySelector('.game-wrap');
 }
 

@@ -210,8 +210,8 @@ test("rodapé apresenta um único CTA textual sem botão falso", () => {
 });
 
 test("versão da central acompanha a publicação", () => {
-  assert.match(html, /painel\.css\?v=642/);
-  assert.match(html, /painel\.js\?v=955/);
-  assert.match(panel, /numero: 960/);
-  assert.match(panel, /label: "v960"/);
+  assert.match(html, /painel\.css\?v=643/);
+  assert.match(html, /painel\.js\?v=956/);
+  assert.match(panel, /numero: 961/);
+  assert.match(panel, /label: "v961"/);
 });
