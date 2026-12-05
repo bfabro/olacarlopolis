@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 959,
-  label: "v959",
-  data: "2026-12-01",
-  nota: "Visão geral do Admin Master mostra o total de acessos acumulados no dia."
+  numero: 960,
+  label: "v960",
+  data: "2026-12-05",
+  nota: "Relatório de acessos identifica visitantes anônimos, recorrência e jornadas de navegação."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -21413,6 +21413,163 @@ function origemLabel(value) {
   return raw;
 }
 
+function anonymousVisitorIdentity(item = {}) {
+  const visitorId = String(item.visitorId || item.visitanteId || "").trim();
+  if (visitorId) return { key: `visitor:${visitorId}`, kind: "visitor" };
+  const sessionId = String(item.sessionId || item.sessaoId || "").trim();
+  if (sessionId) return { key: `session:${sessionId}`, kind: "session" };
+  const ip = String(item.ip || "").trim();
+  if (ip && ip !== "sem_ip") return { key: `legacy:${ip}`, kind: "legacy" };
+  return null;
+}
+
+function anonymousVisitorCode(key = "") {
+  let hash = 2166136261;
+  for (const character of String(key)) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return Math.abs(hash >>> 0).toString(36).toUpperCase().padStart(6, "0").slice(0, 6);
+}
+
+function anonymousVisitorEventTimestamp(date = "", item = {}) {
+  const stored = Number(item.ts || item.timestamp || 0);
+  if (stored > 0) return stored;
+  const iso = Date.parse(item.dataHoraISO || "");
+  if (Number.isFinite(iso)) return iso;
+  const time = String(item.horario || "00:00:00").slice(0, 8);
+  const fallback = Date.parse(`${date}T${time}`);
+  return Number.isFinite(fallback) ? fallback : 0;
+}
+
+function buildAnonymousVisitorReport(metrics = {}) {
+  const visitors = new Map();
+  let unlinkedEvents = 0;
+
+  const addEvent = (date, item, { kind = "interaction", area = "Site", label = "" } = {}) => {
+    const identity = anonymousVisitorIdentity(item);
+    if (!identity) {
+      unlinkedEvents += 1;
+      return;
+    }
+    if (!visitors.has(identity.key)) {
+      visitors.set(identity.key, {
+        key: identity.key,
+        kind: identity.kind,
+        accesses: 0,
+        interactions: 0,
+        whereEatOpens: 0,
+        whereEatInteractions: 0,
+        sessions: new Set(),
+        areas: new Set(),
+        firstAt: 0,
+        lastAt: 0
+      });
+    }
+    const visitor = visitors.get(identity.key);
+    const timestamp = anonymousVisitorEventTimestamp(date, item);
+    if (kind === "access") visitor.accesses += 1;
+    else visitor.interactions += 1;
+    const sessionId = String(item.sessionId || item.sessaoId || "").trim();
+    if (sessionId) visitor.sessions.add(sessionId);
+    const areaLabel = String(area || label || "Site").trim();
+    if (areaLabel) visitor.areas.add(areaLabel);
+    if (!visitor.firstAt || (timestamp && timestamp < visitor.firstAt)) visitor.firstAt = timestamp;
+    if (timestamp > visitor.lastAt) visitor.lastAt = timestamp;
+
+    const whereEatText = normalizeName(`${area} ${label} ${item.area || ""} ${item.texto || ""} ${item.caminho || ""}`);
+    if (kind === "menu" && whereEatText.includes("ondecomer")) visitor.whereEatOpens += 1;
+    if (kind === "where-eat" || (kind !== "menu" && whereEatText.includes("ondecomer"))) visitor.whereEatInteractions += 1;
+  };
+
+  Object.entries(metrics.acessos || {}).forEach(([date, day]) => {
+    Object.values(day?.detalhados || {}).forEach((item) => addEvent(date, item, {
+      kind: "access",
+      area: "Acesso ao site",
+      label: item?.pagina || ""
+    }));
+  });
+  Object.entries(metrics.cliquesPorMenuDetalhado || {}).forEach(([date, day]) => {
+    Object.entries(day || {}).forEach(([menuId, value]) => {
+      Object.values(value?.detalhes || {}).forEach((item) => addEvent(date, item, {
+        kind: "menu",
+        area: `Menu: ${item?.texto || menuId}`,
+        label: `${item?.grupo || ""} ${item?.caminho || ""}`
+      }));
+    });
+  });
+  Object.entries(metrics.cliquesBotoesDetalhado || {}).forEach(([date, day]) => {
+    Object.values(day || {}).forEach((logs) => {
+      Object.values(logs || {}).forEach((item) => addEvent(date, item, {
+        kind: "interaction",
+        area: item?.area || "Botões dos estabelecimentos",
+        label: item?.tipo || ""
+      }));
+    });
+  });
+  Object.entries(metrics.cliquesOndeComerDetalhado || {}).forEach(([date, day]) => {
+    Object.entries(day || {}).forEach(([client, logs]) => {
+      Object.values(logs || {}).forEach((item) => addEvent(date, item, {
+        kind: "where-eat",
+        area: "Onde Comer",
+        label: `${client} ${item?.tipo || ""}`
+      }));
+    });
+  });
+  Object.entries(metrics.cliquesPromocoesDetalhado || {}).forEach(([date, day]) => {
+    Object.values(day || {}).forEach((logs) => {
+      Object.values(logs || {}).forEach((item) => addEvent(date, item, {
+        kind: "interaction",
+        area: "Promoções",
+        label: item?.tipo || item?.acao || ""
+      }));
+    });
+  });
+
+  const rows = [...visitors.values()].map((visitor) => ({
+    ...visitor,
+    code: anonymousVisitorCode(visitor.key),
+    sessionCount: visitor.sessions.size,
+    areaLabels: [...visitor.areas],
+    total: visitor.accesses + visitor.interactions
+  })).sort((a, b) => b.accesses - a.accesses || b.interactions - a.interactions || b.lastAt - a.lastAt);
+  const accessRows = rows.filter((row) => row.accesses > 0);
+
+  return {
+    rows,
+    uniqueVisitors: accessRows.length,
+    recurringVisitors: accessRows.filter((row) => row.accesses > 1).length,
+    whereEatCorrelated: rows.filter((row) => row.whereEatOpens > 0 && row.whereEatInteractions > 0).length,
+    trackedVisitors: rows.length,
+    unlinkedEvents
+  };
+}
+
+function renderAnonymousVisitorTable(report = {}) {
+  const rows = report.rows || [];
+  if (!rows.length) return `<div class="list-meta">Os próximos acessos serão agrupados por visitante anônimo após a publicação desta versão.</div>`;
+  return `
+    <div class="report-table-wrap">
+      <table class="report-click-table anonymous-visitor-table">
+        <thead><tr><th>Visitante anônimo</th><th>Acessos</th><th>Interações</th><th>Onde Comer</th><th>Áreas percorridas</th><th>Última atividade</th></tr></thead>
+        <tbody>${rows.slice(0, 100).map((row) => {
+          const identityLabel = row.kind === "legacy" ? "Visitante legado" : (row.kind === "session" ? "Sessão anônima" : "Visitante");
+          const whereEatLinked = row.whereEatOpens > 0 && row.whereEatInteractions > 0;
+          return `<tr>
+            <td><strong>${identityLabel} ${escapeHtml(row.code)}</strong><small>${row.sessionCount || 1} sessão(ões) observada(s)</small></td>
+            <td><strong>${row.accesses}</strong></td>
+            <td>${row.interactions}</td>
+            <td>${row.whereEatOpens} abertura(s) · ${row.whereEatInteractions} ação(ões)${whereEatLinked ? `<small class="anonymous-visitor-linked"><i class="fa-solid fa-link"></i> Mesmo visitante</small>` : ""}</td>
+            <td>${escapeHtml(row.areaLabels.slice(0, 5).join(" · ") || "-")}</td>
+            <td>${row.lastAt ? escapeHtml(new Date(row.lastAt).toLocaleString("pt-BR")) : "-"}</td>
+          </tr>`;
+        }).join("")}</tbody>
+      </table>
+    </div>
+    ${rows.length > 100 ? `<p class="list-meta">Exibindo os 100 visitantes com mais acessos no período.</p>` : ""}
+  `;
+}
+
 function clientReportEntryLabel(value) {
   const raw = String(value || "").trim();
   const normalized = normalizeName(raw);
@@ -23529,6 +23686,7 @@ function renderReports(reportType = "") {
   const instalacoesPWA = aggregatePWAInstalls(filteredMetrics.instalacoesPWA);
   const usoPWA = acessosConsolidados.pwa;
   const totalAcessos = acessosConsolidados.total;
+  const anonymousVisitorReport = buildAnonymousVisitorReport(filteredMetrics);
   let clickTimeline;
   let itemAccessRows;
   let accessTimeline;
@@ -23631,6 +23789,8 @@ function renderReports(reportType = "") {
         ${renderFinanceStatCard("Clientes faturados", String(financeClientCount), `${reportPercent(financeClientCount, financeBaseClients.length)} da base financeira`, periodRange.label)}
       ` : `
         ${renderFinanceStatCard("Acessos no site (consolidado)", String(totalAcessos), "Todos os meios de acesso somados sem duplicidade", periodRange.label, "primary")}
+        ${renderFinanceStatCard("Usuários únicos", String(anonymousVisitorReport.uniqueVisitors), "Navegadores anônimos distintos identificados no período", periodRange.label, "success")}
+        ${renderFinanceStatCard("Usuários recorrentes", String(anonymousVisitorReport.recurringVisitors), "Visitantes anônimos com mais de um acesso", periodRange.label, "annual")}
         ${renderFinanceStatCard("Site e outros canais", String(acessosConsolidados.siteOutros), "Navegador, links e redes sociais", periodRange.label)}
         ${renderFinanceStatCard("Uso via PWA", String(usoPWA), "Acessos realizados pelo aplicativo instalado", periodRange.label, "success")}
         ${renderFinanceStatCard("Instalações PWA", String(instalacoesPWA), "Novas instalações; não entram no total de acessos", periodRange.label, "annual")}
@@ -23650,6 +23810,22 @@ function renderReports(reportType = "") {
           <article><span>Projeção anual</span><strong>${moneyBR(receitas.anual)}</strong><small>Equivalência anual dos planos ativos e não isentos.</small></article>
         </div>
       `, true) : ""}
+
+      ${isFinanceReport ? "" : renderFinanceReportSection("visitantes-anonimos", "Usuários, recorrência e jornada", periodRange, () => `
+        <p class="list-meta">Cada navegador recebe um código anônimo, sem nome, e os acessos e cliques passam a ser relacionados por esse código. A identificação é aproximada: outro aparelho, outro navegador, modo anônimo ou limpeza dos dados cria um novo visitante.</p>
+        <div class="access-report-kpi-strip">
+          <article><span>Usuários únicos</span><strong>${anonymousVisitorReport.uniqueVisitors}</strong><small>Visitantes distintos com acesso no período</small></article>
+          <article><span>Usuários recorrentes</span><strong>${anonymousVisitorReport.recurringVisitors}</strong><small>Acessaram o portal mais de uma vez</small></article>
+          <article><span>Visitantes rastreados</span><strong>${anonymousVisitorReport.trackedVisitors}</strong><small>Com acesso ou interação vinculada</small></article>
+          <article><span>Jornada no Onde Comer</span><strong>${anonymousVisitorReport.whereEatCorrelated}</strong><small>Abriram e interagiram sendo o mesmo visitante</small></article>
+          <article><span>Ações antigas sem vínculo</span><strong>${anonymousVisitorReport.unlinkedEvents}</strong><small>Registros anteriores sem código anônimo</small></article>
+        </div>
+        <div class="access-report-detail-block">
+          <h3><i class="fa-solid fa-users-viewfinder"></i> Acessos e ações por visitante</h3>
+          <p class="access-report-detail-copy">Ordenado por quem mais acessou. O selo “Mesmo visitante” confirma a correlação entre a abertura da tela e uma ação dentro do Onde Comer.</p>
+          ${renderAnonymousVisitorTable(anonymousVisitorReport)}
+        </div>
+      `, true)}
 
       ${isFinanceReport ? "" : renderFinanceReportSection("origem-localizacao", "Origem e localização dos acessos", periodRange, () => `
         <div class="access-report-columns">

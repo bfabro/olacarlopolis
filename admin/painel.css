@@ -5653,6 +5653,24 @@ body.terrain-owner-detail-open {
   line-height: 1.35;
 }
 
+.anonymous-visitor-table td:first-child small,
+.anonymous-visitor-linked {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.anonymous-visitor-linked {
+  color: #15803d;
+  font-weight: 800;
+}
+
+.anonymous-visitor-linked i {
+  margin-right: 4px;
+}
+
 .access-report-detail-block {
   margin-top: 18px;
   padding-top: 18px;

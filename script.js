@@ -2139,6 +2139,41 @@ function chaveFirebaseMetrica(valor, fallback = "sem-identificacao") {
   return chave || fallback;
 }
 
+const OLA_VISITOR_ID_KEY = "oc_visitor_id_v1";
+const OLA_SESSION_ID_KEY = "oc_presence_session_id_v1";
+
+function gerarIdentificadorAnonimo(prefixo = "visitante") {
+  const uuid = globalThis.crypto?.randomUUID?.().replace(/-/g, "");
+  const aleatorio = uuid || `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+  return `${prefixo}-${aleatorio}`;
+}
+
+function identidadeVisitanteAnonimo() {
+  let visitorId = "";
+  let sessionId = "";
+  try {
+    visitorId = localStorage.getItem(OLA_VISITOR_ID_KEY) || "";
+    if (!visitorId) {
+      visitorId = gerarIdentificadorAnonimo("visitante");
+      localStorage.setItem(OLA_VISITOR_ID_KEY, visitorId);
+    }
+  } catch (error) {
+    visitorId = "";
+  }
+  try {
+    sessionId = sessionStorage.getItem(OLA_SESSION_ID_KEY) || "";
+    if (!sessionId) {
+      sessionId = gerarIdentificadorAnonimo("sessao");
+      sessionStorage.setItem(OLA_SESSION_ID_KEY, sessionId);
+    }
+  } catch (error) {
+    sessionId = "";
+  }
+  return { visitorId, sessionId };
+}
+
+window.getOlaVisitorIdentity = identidadeVisitanteAnonimo;
+
 function salvarOrigemCliqueLocal(info = {}) {
   try {
     const dados = {
@@ -2207,6 +2242,7 @@ function origemCliqueAtual(extra = {}) {
     dados = {};
   }
   return {
+    ...identidadeVisitanteAnonimo(),
     cidade: extra.cidadeOrigem || extra.cidadeAcesso || extra.clickCidade || dados.cidade || extra.cidade || extra.city || "",
     estado: extra.estadoOrigem || extra.estadoAcesso || extra.clickEstado || dados.estado || extra.estado || extra.region || "",
     pais: extra.paisOrigem || extra.paisAcesso || extra.clickPais || dados.pais || extra.pais || extra.country || "",
@@ -4493,6 +4529,7 @@ Quando você compra de uma empresa local, contrata um profissional da cidade ou 
         canal: detectarCanalAcesso()
       });
       refDetalhado.set({
+        ...identidadeVisitanteAnonimo(),
         ip: info.ip || "sem_ip",
         cidade: info.city || "Desconhecida",
         estado: info.region || "UF",
