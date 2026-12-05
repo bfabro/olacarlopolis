@@ -89,10 +89,10 @@ async function abrirOlaPesca() {
 
 async function carregarPrismaDecisoes() {
   await Promise.all([
-    carregarEstiloSite("prisma-decisoes.css?v=3", "prisma-decisoes-css"),
+    carregarEstiloSite("prisma-decisoes.css?v=4", "prisma-decisoes-css"),
     carregarScriptSite("prisma-historias.js?v=2", "prisma-historias-js")
   ]);
-  await carregarScriptSite("prisma-decisoes.js?v=3", "prisma-decisoes-js");
+  await carregarScriptSite("prisma-decisoes.js?v=4", "prisma-decisoes-js");
 }
 
 async function abrirPrismaDecisoes() {
@@ -8109,7 +8109,7 @@ carlopdiesel:"s",
           <div class="game-icon"><i class="fa-solid fa-diamond" style="color:#8b5cf6"></i></div>
           <div class="game-body">
             <div class="game-title">Prisma das Decisões</div>
-            <div class="game-desc">Ilumine prismas, escolha um destino e conduza Lia por uma história em que cada decisão muda o mapa e o desfecho.</div>
+            <div class="game-desc">Atravesse a luz pelo prisma, escolha um número e caminhe livremente por uma cidade onde decisões da vida real mudam seu caminho.</div>
           </div>
           <div class="game-actions">
             <button id="btnJogarPrismaDecisoes" class="btn-play" type="button" data-game="prisma-decisoes" onclick="return window.abrirJogoOlaCarlopolis(event, 'prisma-decisoes')">Jogar</button>

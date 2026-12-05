@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 962,
-  label: "v962",
+  numero: 963,
+  label: "v963",
   data: "2026-12-05",
-  nota: "Prisma das Decisões evoluiu para uma história ramificada, com mapa, consequências e múltiplos desfechos."
+  nota: "Prisma das Decisões agora possui mapa aberto, livre-arbítrio e consequências imediatas ou futuras."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -995,7 +995,7 @@ const viewCopy = {
   combustiveisConfig: ["Preço Combustível", "Busque postos da ANP, selecione os publicados e atualize os preços de bomba."],
   sobreNos: ["Sobre nós", "Edite o conteúdo institucional apresentado no site público."],
   pescaConfig: ["CarloPesca", "Gerencie rodadas, campeonatos, etapas e premiações."],
-  prismaDecisoesConfig: ["Prisma das Decisões", "Ative ou pause a história ramificada de escolhas e consequências."],
+  prismaDecisoesConfig: ["Prisma das Decisões", "Ative ou pause o mapa aberto de escolhas cotidianas e consequências."],
   xadrezConfig: ["Xadrez", "Configure campeonato e premio do jogo de xadrez."],
   usuarios: ["Usuarios", "Crie acessos e vincule clientes."],
   minhaEmpresa: ["Minha empresa", "Edite os dados liberados para seu cadastro."],

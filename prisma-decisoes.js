@@ -21,6 +21,97 @@
     { id: "consequencia", name: "Prisma da Consequência", facets: 8, color: "#f9a8d4", seed: 71, message: "Muitos lados, efeitos inesperados." }
   ];
 
+  const WORLD = { width: 1440, height: 864, viewWidth: 960, viewHeight: 576 };
+  const WORLD_PLACES = [
+    { id: "mercado", name: "Mercado", icon: "fa-cart-shopping", x: 90, y: 70, w: 260, h: 180, color: "#f97316", entrance: { x: 220, y: 285 } },
+    { id: "loterica", name: "Lotérica", icon: "fa-clover", x: 465, y: 75, w: 205, h: 145, color: "#16a34a", entrance: { x: 568, y: 255 } },
+    { id: "padaria", name: "Padaria", icon: "fa-bread-slice", x: 820, y: 65, w: 235, h: 165, color: "#d97706", entrance: { x: 938, y: 265 } },
+    { id: "posto", name: "Posto", icon: "fa-gas-pump", x: 1160, y: 90, w: 190, h: 145, color: "#dc2626", entrance: { x: 1255, y: 270 } },
+    { id: "casa", name: "Casa", icon: "fa-house", x: 85, y: 625, w: 235, h: 150, color: "#8b5cf6", entrance: { x: 202, y: 590 } },
+    { id: "trabalho", name: "Trabalho", icon: "fa-briefcase", x: 480, y: 615, w: 260, h: 175, color: "#2563eb", entrance: { x: 610, y: 580 } },
+    { id: "parque", name: "Parque", icon: "fa-tree", x: 930, y: 575, w: 365, h: 220, color: "#15803d", entrance: { x: 1085, y: 545 } }
+  ];
+  const WORLD_OBJECTIVES = [
+    { place: "mercado", text: "Ir ao mercado comprar os itens da lista" },
+    { place: "loterica", text: "Passar na lotérica antes que feche" },
+    { place: "padaria", text: "Comprar pão para levar para casa" },
+    { place: "trabalho", text: "Resolver uma pendência no trabalho" },
+    { place: "posto", text: "Decidir como continuará o deslocamento" },
+    { place: "parque", text: "Encontrar uma pessoa que pediu ajuda" },
+    { place: "casa", text: "Voltar para casa e avaliar o dia" }
+  ];
+  const WORLD_EVENTS = {
+    mercado: [
+      { title: "A lista e o dinheiro contado", text: "Você tem uma lista completa, mas os preços subiram. Comprar tudo deixará pouco dinheiro para o restante da semana.", choices: [
+        { label: "Comprar toda a lista", outcome: "A despensa fica completa, mas qualquer imprevisto financeiro pesará mais.", money: -72, effects: { recursos: 2, sabedoria: 1 }, pending: { after: 3, title: "Uma conta inesperada", text: "Uma cobrança chegou quando quase não havia dinheiro disponível.", effects: { recursos: -2, pressao: 2 } } },
+        { label: "Comprar somente o pão", outcome: "Você preserva o dinheiro, mas alguns itens necessários continuarão faltando.", money: -8, effects: { recursos: 1, reputacao: -1 }, pending: { after: 2, title: "O item que faltou", text: "Justamente um produto deixado para depois fez falta em casa.", effects: { relacoes: -1, pressao: 1 } } },
+        { label: "Comparar preços e substituir marcas", outcome: "A compra demora mais, porém você leva quase tudo gastando menos.", money: -46, minutes: 35, energy: -1, effects: { sabedoria: 2, recursos: 2 } }
+      ] },
+      { title: "O troco a mais", text: "No caixa, você percebe que recebeu dinheiro a mais no troco e ninguém notou.", choices: [
+        { label: "Devolver o valor", outcome: "O caixa agradece; a fila vê o gesto e passa a confiar em você.", money: 0, effects: { reputacao: 2, empatia: 1 } },
+        { label: "Guardar e seguir", outcome: "O dinheiro ajuda agora, mas a diferença será cobrada de alguém no fechamento.", money: 20, effects: { recursos: 1, reputacao: -2 }, pending: { after: 3, title: "A diferença no caixa", text: "Você descobre que o valor foi descontado do funcionário que errou.", effects: { empatia: -2, segredo: 1 } } }
+      ] }
+    ],
+    loterica: [
+      { title: "Os números do prisma", text: "A lotérica está quase fechando. Você pode apostar usando números revelados pelo prisma ou guardar o dinheiro.", choices: [
+        { label: "Apostar nos números do prisma", outcome: "O bilhete está feito. A expectativa muda seu humor, mas o resultado virá depois.", money: -12, effects: { coragem: 1 }, pending: { after: 4, chance: .18, title: "O resultado da aposta", good: "Alguns números coincidiram e o prêmio ajudou bastante.", bad: "Nenhum prêmio veio; os números nunca foram uma promessa.", goodMoney: 85, goodEffects: { recursos: 3 }, badEffects: { sabedoria: 1 } } },
+        { label: "Guardar o dinheiro", outcome: "Você sai sem bilhete e mantém o valor para decisões previsíveis.", effects: { recursos: 1, sabedoria: 1 } },
+        { label: "Fazer um jogo mínimo por diversão", outcome: "Você limita o risco e aceita que a escolha é apenas entretenimento.", money: -3, effects: { sabedoria: 1, energia: 1 } }
+      ] },
+      { title: "A pessoa com dificuldade", text: "Uma pessoa idosa não entende uma cobrança e a fila começa a reclamar da demora.", choices: [
+        { label: "Ajudar, mesmo perdendo tempo", outcome: "O problema é resolvido e você chega mais tarde ao próximo compromisso.", minutes: 25, effects: { empatia: 2, reputacao: 1 } },
+        { label: "Seguir sua vez e não se envolver", outcome: "Você preserva seu horário; outra pessoa precisará decidir se ajuda.", effects: { recursos: 1, empatia: -1 } }
+      ] }
+    ],
+    padaria: [
+      { title: "Só o pão ou algo a mais?", text: "Você veio comprar pão, mas vê uma promoção de alimentos próximos do vencimento.", choices: [
+        { label: "Comprar apenas o pão", outcome: "A tarefa é concluída sem alterar o orçamento planejado.", money: -9, effects: { sabedoria: 1 } },
+        { label: "Aproveitar a promoção", outcome: "Você leva mais comida, embora precise reorganizar os próximos gastos.", money: -28, effects: { recursos: 2 }, pending: { after: 2, title: "O prazo curto", text: "Parte dos alimentos precisou ser consumida rapidamente para não ser desperdiçada.", effects: { energia: -1, sabedoria: 1 } } }
+      ] },
+      { title: "Uma carteira no chão", text: "Perto do balcão há uma carteira com dinheiro e documentos.", choices: [
+        { label: "Entregar ao atendente", outcome: "A dona retorna e recupera tudo. Seu gesto circula pelo bairro.", effects: { reputacao: 3, empatia: 1 } },
+        { label: "Procurar pessoalmente pela dona", outcome: "Você gasta tempo, mas entrega diretamente e conhece uma nova aliada.", minutes: 30, energy: -1, effects: { relacoes: 2, reputacao: 2 } }
+      ] }
+    ],
+    casa: [
+      { title: "Como sair hoje?", text: "Você pode ir a pé, economizando dinheiro, ou pegar o carro e ganhar tempo.", choices: [
+        { label: "Ir a pé", outcome: "Você percebe detalhes do bairro e economiza combustível.", transport: "pe", minutes: 15, energy: -1, effects: { recursos: 1, pistas: 1 } },
+        { label: "Ir de carro", outcome: "O deslocamento fica mais rápido, mas combustível e trânsito entram na conta.", transport: "carro", money: -10, effects: { energia: 1, recursos: -1 }, pending: { after: 3, title: "O trânsito inesperado", text: "Uma rua bloqueada eliminou parte do tempo que o carro deveria economizar.", effects: { pressao: 1, energia: -1 } } }
+      ] },
+      { title: "Uma mensagem que pode esperar", text: "Ao chegar, há uma mensagem de alguém pedindo ajuda enquanto você está cansado.", choices: [
+        { label: "Responder e ajudar agora", outcome: "Você adia o descanso e fortalece uma relação importante.", energy: -2, effects: { empatia: 2, relacoes: 2 } },
+        { label: "Descansar e responder depois", outcome: "Sua energia melhora; a outra pessoa precisará lidar com a espera.", energy: 3, effects: { sabedoria: 1, relacoes: -1 } }
+      ] }
+    ],
+    trabalho: [
+      { title: "Um erro no relatório", text: "Você percebe um erro seu antes da reunião. Corrigir atrasará a entrega e revelar poderá afetar sua imagem.", choices: [
+        { label: "Assumir e corrigir", outcome: "A reunião começa mais tarde, mas o problema deixa de crescer escondido.", minutes: 40, effects: { reputacao: 2, sabedoria: 2 } },
+        { label: "Entregar e tentar corrigir depois", outcome: "O prazo é cumprido; agora existe o risco de outra pessoa tomar uma decisão com o dado errado.", effects: { recursos: 1, segredo: 1 }, pending: { after: 2, title: "O dado foi usado", text: "O erro orientou uma compra desnecessária e voltou para você explicar.", effects: { reputacao: -3, recursos: -2 } } }
+      ] },
+      { title: "A tarefa do colega", text: "Um colega sobrecarregado pede ajuda quando você também tem trabalho acumulado.", choices: [
+        { label: "Dividir a carga", outcome: "Seu trabalho atrasa um pouco e a equipe termina junta.", energy: -2, minutes: 30, effects: { relacoes: 2, reputacao: 1 } },
+        { label: "Priorizar sua própria entrega", outcome: "Sua meta é cumprida; o problema do colega permanece visível.", effects: { recursos: 2, relacoes: -1 } }
+      ] }
+    ],
+    posto: [
+      { title: "Quanto abastecer?", text: "O preço está alto. Você pode completar o tanque, colocar apenas o necessário ou deixar o carro e seguir a pé.", choices: [
+        { label: "Completar o tanque", outcome: "Você ganha autonomia, mas reduz bastante o dinheiro disponível.", money: -65, transport: "carro", effects: { recursos: 1 } },
+        { label: "Colocar apenas o necessário", outcome: "O gasto cabe no momento, desde que nenhum desvio longo apareça.", money: -22, transport: "carro", effects: { sabedoria: 1 } },
+        { label: "Estacionar e seguir a pé", outcome: "Você economiza dinheiro e aceita gastar mais tempo e energia.", transport: "pe", minutes: 20, energy: -1, effects: { recursos: 2 } }
+      ] }
+    ],
+    parque: [
+      { title: "O atalho pelo parque", text: "Um atalho economiza tempo, mas está vazio e a iluminação começou a falhar.", choices: [
+        { label: "Usar o atalho", outcome: "Você chega mais rápido e encontra no caminho algo que outras pessoas não viram.", minutes: -12, effects: { coragem: 2, pistas: 1 }, pending: { after: 2, title: "A pista encontrada", text: "O objeto visto no atalho ajuda a esclarecer um problema do bairro.", effects: { pistas: 2, reputacao: 1 } } },
+        { label: "Seguir pela rua movimentada", outcome: "O trajeto é mais demorado, porém previsível.", minutes: 12, effects: { sabedoria: 1 } }
+      ] },
+      { title: "Um animal ferido", text: "Há um animal ferido perto da pista. Ajudar fará você perder um compromisso.", choices: [
+        { label: "Levar para atendimento", outcome: "O animal recebe cuidado; seu compromisso precisará ser remarcado.", money: -18, minutes: 45, effects: { empatia: 3, reputacao: 1 } },
+        { label: "Avisar um serviço e continuar", outcome: "Você aciona ajuda sem abandonar todo o plano, mas não verá o resultado agora.", effects: { sabedoria: 1 }, pending: { after: 2, title: "A resposta do resgate", text: "O serviço confirmou que encontrou o animal e realizou o atendimento.", effects: { empatia: 1, reputacao: 1 } } }
+      ] }
+    ]
+  };
+
   const questionBlocks = [
     {
       id: "escolhas", name: "Escolhas do cotidiano", accent: "#fb7185",
@@ -154,7 +245,7 @@
       sceneIndex: 0, startedAt: Date.now(), route: null, location: "", chapter: 1,
       chapterDecisions: 0, totalDecisions: 0, chapterGoal: 12, storyScore: 0,
       storyStats: { coragem: 0, sabedoria: 0, empatia: 0, recursos: 2, reputacao: 0, pistas: 0, relacoes: 0, energia: 3, segredo: 0 },
-      usedStoryKeys: new Set(), usedEventIds: new Set(), currentStory: null, journeyFlags: {}
+      usedStoryKeys: new Set(), usedEventIds: new Set(), currentStory: null, journeyFlags: {}, world: null
     };
   }
 
@@ -248,7 +339,7 @@
     state.phase = "prism";
     root.innerHTML = `<section class="prisma-screen prisma-lab-screen">
       <header class="prisma-topbar"><button type="button" data-back-character><i class="fa-solid fa-arrow-left"></i> Personagem</button><div><span>Sala dos prismas</span><small>Aponte a lanterna para o lado maior</small></div><button type="button" data-ranking><i class="fa-solid fa-trophy"></i> Ranking</button></header>
-      <div class="prisma-lab-copy"><h1>A luz revela possibilidades</h1><p>Arraste ou mova a lanterna sobre um prisma. Cada lado projeta uma possibilidade entre 1 e 100.</p></div>
+      <div class="prisma-lab-copy"><h1>Ilumine a face frontal</h1><p>Mova a lanterna até a luz atingir a frente do prisma. Os raios atravessarão o cristal e aparecerão do outro lado.</p></div>
       <div class="prisma-light-stage" data-light-stage>
         <div class="prisma-wall"><div class="prisma-projection" data-projection><span>A parede aguarda sua luz</span><div><b>?</b></div><small>Aponte para um dos três prismas.</small></div></div>
         <div class="prisma-beam"></div><div class="prisma-refraction-rays" aria-hidden="true">${Array.from({ length: 7 }, (_, index) => `<i style="--ray:${index}"></i>`).join("")}</div><div class="prisma-flashlight"><i class="fa-solid fa-lightbulb"></i></div>
@@ -274,11 +365,15 @@
   }
 
   function renderNumberChoice() {
-    const storyRoutes = window.PRISMA_STORY_ENGINE?.routes || [];
     root.innerHTML = `<section class="prisma-screen prisma-number-screen">
       <header class="prisma-topbar"><button type="button" data-back-prism><i class="fa-solid fa-arrow-left"></i> Prismas</button><div><span>${state.prism.name}</span><small>${state.prism.facets} possibilidades projetadas</small></div><button type="button" data-ranking><i class="fa-solid fa-trophy"></i> Ranking</button></header>
-      <div class="prisma-number-copy"><span>O prisma mostrou estes caminhos</span><h1>Qual número você escolhe?</h1><p>O número será a semente da história: ele altera encontros, consequências, duração dos capítulos e possibilidades de desfecho.</p></div>
-      <div class="prisma-number-grid">${state.prismValues.map((number) => `<button type="button" data-number="${number}"><span>${number}</span><small>${storyRoutes[Math.floor((number - 1) / 25)]?.name || "Destino desconhecido"}</small></button>`).join("")}</div>
+      <div class="prisma-number-copy"><span>A luz atravessou o prisma</span><h1>Escolha um dos raios</h1><p>Cada raio carrega um número. Ele será a semente dos acontecimentos encontrados no mapa.</p></div>
+      <div class="prisma-ray-choice-stage" style="--ray-count:${state.prismValues.length}">
+        <div class="prisma-ray-flashlight"><i class="fa-solid fa-lightbulb"></i><span></span></div>
+        <div class="prisma-ray-prism" style="--prism:${state.prism.color}"><i></i></div>
+        <div class="prisma-number-rays">${state.prismValues.map((number, index) => `<button type="button" data-number="${number}" style="--ray-index:${index};--ray-angle:${(index - (state.prismValues.length - 1) / 2) * (48 / Math.max(1, state.prismValues.length - 1))}deg"><i></i><span>${number}</span></button>`).join("")}</div>
+      </div>
+      <small class="prisma-ray-instruction">Toque no número que aparece na ponta de um raio.</small>
     </section>`;
     bindCommon();
     root.querySelector("[data-back-prism]")?.addEventListener("click", renderPrismPhase);
@@ -306,9 +401,294 @@
       saveName(name);
       state.score = 0; state.correct = 0; state.wrong = 0; state.questionIndex = 0; state.recentQuestions = [];
       initializeStoryStats();
-      renderStoryMap(true);
+      initializeWorldState();
+      renderWorldMap(true);
     });
     setTimeout(() => root.querySelector("[name='playerName']")?.focus(), 30);
+  }
+
+  function initializeWorldState() {
+    cleanupWorld();
+    const objectiveIndex = Math.abs(state.chosenNumber + state.prism.facets) % WORLD_OBJECTIVES.length;
+    state.world = {
+      x: 202, y: 545, facing: "down", keys: {}, frame: 0, last: 0, abort: null,
+      money: 100 + (state.chosenNumber % 31), energy: 8, minutes: 8 * 60,
+      transport: "pe", distance: 0, visits: {}, pending: [], objectiveIndex,
+      objective: WORLD_OBJECTIVES[objectiveIndex], objectiveCompleted: 0,
+      autoTarget: null, lastPlace: "", characterImage: null
+    };
+  }
+
+  function cleanupWorld() {
+    const world = state?.world;
+    if (!world) return;
+    if (world.frame) cancelAnimationFrame(world.frame);
+    world.abort?.abort();
+    world.frame = 0;
+  }
+
+  function worldTime(minutes = 0) {
+    const normalized = ((Math.round(minutes) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(normalized / 60)).padStart(2, "0")}:${String(normalized % 60).padStart(2, "0")}`;
+  }
+
+  function currentObjective() {
+    return state.world?.objective || WORLD_OBJECTIVES[0];
+  }
+
+  function renderWorldMap(firstVisit = false) {
+    cleanupWorld();
+    if (!state.world) initializeWorldState();
+    const world = state.world;
+    root.innerHTML = `<section class="prisma-screen prisma-world-screen">
+      <header class="prisma-topbar prisma-world-topbar"><button type="button" data-back-games><i class="fa-solid fa-door-open"></i> Sair</button><div><span>Mapa das Escolhas</span><small>${safe(state.character?.name)} · ${safe(state.character?.title)}</small></div><button type="button" data-ranking><i class="fa-solid fa-trophy"></i> Ranking</button></header>
+      <div class="prisma-world-hud">
+        <article><i class="fa-solid fa-location-arrow"></i><span><small>Sugestão atual — você pode ignorar</small><strong data-world-objective>${safe(currentObjective().text)}</strong></span></article>
+        <div><span><i class="fa-solid fa-wallet"></i><b data-world-money>R$ ${world.money}</b></span><span><i class="fa-solid fa-bolt"></i><b data-world-energy>${world.energy}</b></span><span><i class="fa-solid fa-clock"></i><b data-world-time>${worldTime(world.minutes)}</b></span><span><i class="fa-solid fa-person-walking"></i><b data-world-transport>${world.transport === "carro" ? "Carro" : "A pé"}</b></span></div>
+      </div>
+      <div class="prisma-world-layout">
+        <div class="prisma-world-stage"><canvas data-world-canvas width="960" height="576" aria-label="Mapa urbano livre para caminhar"></canvas><div class="prisma-world-toast" data-world-toast></div><div class="prisma-world-place-label" data-world-place>Explore o mapa livremente</div></div>
+        <aside class="prisma-world-journal"><span>Seu dia</span><h3>Escolhas em movimento</h3><p>Vá ao destino sugerido ou caminhe para qualquer outro lugar. Toda decisão pode mudar o que acontecerá depois.</p><div data-world-pending>${world.pending.length ? `${world.pending.length} consequência(s) aguardando` : "Nenhuma consequência pendente"}</div><small>WASD, setas ou controles na tela</small></aside>
+      </div>
+      <div class="prisma-world-controls"><div class="prisma-world-dpad"><button data-world-dir="up" aria-label="Subir">▲</button><button data-world-dir="left" aria-label="Esquerda">◀</button><i></i><button data-world-dir="right" aria-label="Direita">▶</button><button data-world-dir="down" aria-label="Descer">▼</button></div><button class="prisma-world-action" data-world-action><b>A</b><span data-world-action-label>EXPLORAR</span></button></div>
+    </section>`;
+    bindCommon();
+    startWorldEngine();
+    if (firstVisit) worldToast("O mapa é livre. A missão é apenas uma sugestão: escolha para onde ir.", 4200);
+  }
+
+  function startWorldEngine() {
+    const world = state.world;
+    const canvas = root.querySelector("[data-world-canvas]");
+    if (!world || !canvas) return;
+    world.canvas = canvas;
+    world.ctx = canvas.getContext("2d");
+    world.abort = new AbortController();
+    const signal = world.abort.signal;
+    world.characterImage = new Image();
+    world.characterImage.src = state.character.image;
+    const keyMap = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
+    window.addEventListener("keydown", (event) => {
+      const direction = keyMap[event.key];
+      if (direction) { event.preventDefault(); world.keys[direction] = true; world.autoTarget = null; }
+      if (["Enter", "e", "E", " "].includes(event.key)) { event.preventDefault(); worldAction(); }
+    }, { signal });
+    window.addEventListener("keyup", (event) => { const direction = keyMap[event.key]; if (direction) world.keys[direction] = false; }, { signal });
+    root.querySelectorAll("[data-world-dir]").forEach((button) => {
+      const direction = button.dataset.worldDir;
+      const start = (event) => { event.preventDefault(); world.keys[direction] = true; world.autoTarget = null; };
+      const stop = () => { world.keys[direction] = false; };
+      button.addEventListener("pointerdown", start, { signal });
+      button.addEventListener("pointerup", stop, { signal });
+      button.addEventListener("pointercancel", stop, { signal });
+      button.addEventListener("pointerleave", stop, { signal });
+    });
+    root.querySelector("[data-world-action]")?.addEventListener("click", worldAction, { signal });
+    world.last = performance.now();
+    world.frame = requestAnimationFrame(worldLoop);
+  }
+
+  function worldBlocked(x, y) {
+    if (x < 18 || y < 18 || x > WORLD.width - 18 || y > WORLD.height - 18) return true;
+    return WORLD_PLACES.some((place) => x > place.x - 15 && x < place.x + place.w + 15 && y > place.y - 15 && y < place.y + place.h + 15);
+  }
+
+  function moveWorldPlayer(dx, dy, distance) {
+    const world = state.world;
+    if (!world) return;
+    const nx = world.x + dx * distance;
+    const ny = world.y + dy * distance;
+    if (!worldBlocked(nx, world.y)) world.x = nx;
+    if (!worldBlocked(world.x, ny)) world.y = ny;
+    world.distance += Math.abs(dx * distance) + Math.abs(dy * distance);
+    if (Math.abs(dx) > Math.abs(dy)) world.facing = dx > 0 ? "right" : "left";
+    else if (dy) world.facing = dy > 0 ? "down" : "up";
+  }
+
+  function worldCamera() {
+    const world = state.world;
+    return { x: Math.max(0, Math.min(WORLD.width - WORLD.viewWidth, world.x - WORLD.viewWidth / 2)), y: Math.max(0, Math.min(WORLD.height - WORLD.viewHeight, world.y - WORLD.viewHeight / 2)) };
+  }
+
+  function nearestWorldPlace(maxDistance = 92) {
+    const world = state.world;
+    return WORLD_PLACES.map((place) => ({ ...place, distance: Math.hypot(world.x - place.entrance.x, world.y - place.entrance.y) })).filter((place) => place.distance <= maxDistance).sort((a, b) => a.distance - b.distance)[0] || null;
+  }
+
+  function worldLoop(now) {
+    const world = state?.world;
+    if (!world?.ctx || !root?.querySelector("[data-world-canvas]")) return;
+    const dt = Math.min(34, now - world.last || 16);
+    world.last = now;
+    if (!root.querySelector(".prisma-world-modal") && !root.querySelector("[data-ranking-modal]")) {
+      let dx = Number(!!world.keys.right) - Number(!!world.keys.left);
+      let dy = Number(!!world.keys.down) - Number(!!world.keys.up);
+      if (!dx && !dy && world.autoTarget) {
+        const distance = Math.hypot(world.autoTarget.x - world.x, world.autoTarget.y - world.y);
+        if (distance < 8) world.autoTarget = null;
+        else { dx = (world.autoTarget.x - world.x) / distance; dy = (world.autoTarget.y - world.y) / distance; }
+      }
+      if (dx || dy) {
+        const length = Math.hypot(dx, dy) || 1;
+        const speed = (world.transport === "carro" ? .27 : .15) * dt;
+        moveWorldPlayer(dx / length, dy / length, speed);
+      }
+    }
+    drawWorld(now);
+    updateWorldInteraction();
+    world.frame = requestAnimationFrame(worldLoop);
+  }
+
+  function drawWorld(now) {
+    const world = state.world, ctx = world.ctx, cam = worldCamera();
+    ctx.clearRect(0, 0, WORLD.viewWidth, WORLD.viewHeight);
+    ctx.save(); ctx.translate(-cam.x, -cam.y);
+    ctx.fillStyle = "#77a95c"; ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+    ctx.fillStyle = "rgba(255,255,255,.08)";
+    for (let x = 0; x < WORLD.width; x += 48) for (let y = 0; y < WORLD.height; y += 48) if ((x / 48 + y / 48) % 2) ctx.fillRect(x, y, 48, 48);
+    ctx.fillStyle = "#434a56"; ctx.fillRect(0, 320, WORLD.width, 210); ctx.fillRect(370, 0, 340, WORLD.height); ctx.fillRect(1070, 0, 170, WORLD.height);
+    ctx.fillStyle = "#f5d76e"; for (let x = 10; x < WORLD.width; x += 95) ctx.fillRect(x, 421, 52, 6); for (let y = 8; y < WORLD.height; y += 86) { ctx.fillRect(537, y, 6, 45); ctx.fillRect(1151, y, 6, 45); }
+    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, 308, WORLD.width, 12); ctx.fillRect(0, 530, WORLD.width, 12); ctx.fillRect(358, 0, 12, WORLD.height); ctx.fillRect(710, 0, 12, WORLD.height);
+    WORLD_PLACES.forEach((place) => drawWorldPlace(ctx, place, now));
+    drawWorldPlayer(ctx, world, now);
+    ctx.restore();
+  }
+
+  function drawWorldPlace(ctx, place, now) {
+    const objective = currentObjective().place === place.id;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = place.color; ctx.fillRect(place.x, place.y, place.w, place.h);
+    ctx.shadowColor = "transparent"; ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(place.x + 10, place.y + 12, place.w - 20, 35);
+    ctx.fillStyle = "#f8fafc"; ctx.font = "900 20px system-ui"; ctx.textAlign = "center"; ctx.fillText(place.name, place.x + place.w / 2, place.y + 37);
+    ctx.fillStyle = "#263244"; ctx.fillRect(place.entrance.x - 24, place.entrance.y - 35, 48, 35);
+    ctx.fillStyle = objective ? `rgba(250,204,21,${.72 + Math.sin(now / 220) * .25})` : "#e2e8f0";
+    ctx.beginPath(); ctx.arc(place.entrance.x, place.entrance.y + 8, objective ? 17 : 10, 0, Math.PI * 2); ctx.fill();
+    if (objective) { ctx.fillStyle = "#713f12"; ctx.font = "900 12px system-ui"; ctx.fillText("OBJETIVO", place.entrance.x, place.entrance.y + 42); }
+    if (place.id === "parque") { ctx.fillStyle = "#14532d"; for (let x = place.x + 38; x < place.x + place.w; x += 68) { ctx.beginPath(); ctx.arc(x, place.y + 95 + (x % 3) * 22, 25, 0, Math.PI * 2); ctx.fill(); } }
+    ctx.restore();
+  }
+
+  function drawWorldPlayer(ctx, world, now) {
+    ctx.save(); ctx.translate(world.x, world.y);
+    if (world.transport === "carro") {
+      ctx.fillStyle = state.character.color; ctx.fillRect(-29, -16, 58, 32); ctx.fillStyle = "#bde8ff"; ctx.fillRect(-15, -12, 30, 12); ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(-18, 18, 7, 0, Math.PI * 2); ctx.arc(18, 18, 7, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(0, 18, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.beginPath(); ctx.arc(0, -3, 24, 0, Math.PI * 2); ctx.clip();
+      if (world.characterImage?.complete && world.characterImage.naturalWidth) ctx.drawImage(world.characterImage, -29, -38, 58, 78);
+      else { ctx.fillStyle = state.character.color; ctx.fillRect(-24, -27, 48, 58); }
+      ctx.restore(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -3, 24, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = "#fff"; ctx.font = "800 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(state.character.name, 0, world.transport === "carro" ? -23 : 34 + Math.sin(now / 170) * 1.5);
+    ctx.restore();
+  }
+
+  function updateWorldInteraction() {
+    const place = nearestWorldPlace();
+    const label = root.querySelector("[data-world-place]");
+    const actionLabel = root.querySelector("[data-world-action-label]");
+    if (label) label.textContent = place ? `${place.name}: pressione A para decidir` : "Caminhe livremente pelo mapa";
+    if (actionLabel) actionLabel.textContent = place ? `ENTRAR EM ${place.name.toUpperCase()}` : "EXPLORAR";
+  }
+
+  function worldToast(text, duration = 2600) {
+    const toast = root?.querySelector("[data-world-toast]");
+    if (!toast) return;
+    toast.textContent = text; toast.classList.add("show"); clearTimeout(state.world.toastTimer);
+    state.world.toastTimer = setTimeout(() => toast.classList.remove("show"), duration);
+  }
+
+  function worldAction() {
+    if (!state?.world || root.querySelector(".prisma-world-modal")) return;
+    const place = nearestWorldPlace();
+    if (!place) return worldToast("Aproxime-se da entrada de um local para fazer uma escolha.");
+    openWorldDecision(place);
+  }
+
+  function openWorldDecision(place) {
+    const world = state.world;
+    const events = WORLD_EVENTS[place.id] || [];
+    const visit = Number(world.visits[place.id] || 0);
+    const event = events[(visit + state.chosenNumber) % events.length];
+    if (!event) return;
+    const isObjective = currentObjective().place === place.id;
+    root.insertAdjacentHTML("beforeend", `<div class="prisma-world-modal"><article style="--place:${place.color}"><button type="button" data-world-close aria-label="Fechar">×</button><span><i class="fa-solid ${place.icon}"></i>${safe(place.name)}${isObjective ? " · destino sugerido" : " · escolha livre"}</span><h2>${safe(event.title)}</h2><p>${safe(event.text)}</p><div>${event.choices.map((choice, index) => `<button type="button" data-world-choice="${index}"><strong>${safe(choice.label)}</strong><small>A consequência completa pode aparecer agora ou depois.</small></button>`).join("")}</div><button type="button" class="prisma-secondary" data-world-close>Não fazer nada e continuar andando</button></article></div>`);
+    root.querySelectorAll("[data-world-close]").forEach((button) => button.addEventListener("click", () => root.querySelector(".prisma-world-modal")?.remove()));
+    root.querySelectorAll("[data-world-choice]").forEach((button) => button.addEventListener("click", () => applyWorldChoice(place, event, event.choices[Number(button.dataset.worldChoice)])));
+  }
+
+  async function applyWorldChoice(place, event, choice) {
+    const world = state.world;
+    root.querySelector(".prisma-world-modal")?.remove();
+    world.visits[place.id] = Number(world.visits[place.id] || 0) + 1;
+    world.money += Number(choice.money || 0);
+    world.energy = Math.max(0, Math.min(12, world.energy + Number(choice.energy || 0)));
+    world.minutes += Number(choice.minutes || 12);
+    if (choice.transport) world.transport = choice.transport;
+    applyStoryEffects(choice.effects || {});
+    state.totalDecisions += 1; state.chapterDecisions += 1;
+    state.storyScore += Object.values(choice.effects || {}).reduce((sum, value) => sum + Number(value || 0), 0);
+    if (choice.pending) world.pending.push({ ...choice.pending, due: state.totalDecisions + Number(choice.pending.after || 2), source: event.title, id: `${place.id}-${state.totalDecisions}` });
+    const followedObjective = currentObjective().place === place.id;
+    if (followedObjective) {
+      world.objectiveCompleted += 1;
+      world.objectiveIndex = (world.objectiveIndex + 1 + (state.chosenNumber % 2)) % WORLD_OBJECTIVES.length;
+      world.objective = WORLD_OBJECTIVES[world.objectiveIndex];
+    }
+    updateWorldHud();
+    await saveWorldDecision(place, event, choice, followedObjective);
+    showWorldOutcome(place, choice, followedObjective);
+  }
+
+  function updateWorldHud() {
+    const world = state.world;
+    const set = (selector, value) => { const element = root?.querySelector(selector); if (element) element.textContent = value; };
+    set("[data-world-money]", `R$ ${world.money}`); set("[data-world-energy]", world.energy); set("[data-world-time]", worldTime(world.minutes));
+    set("[data-world-transport]", world.transport === "carro" ? "Carro" : "A pé"); set("[data-world-objective]", currentObjective().text);
+    set("[data-world-pending]", world.pending.length ? `${world.pending.length} consequência(s) aguardando` : "Nenhuma consequência pendente");
+  }
+
+  function showWorldOutcome(place, choice, followedObjective) {
+    root.insertAdjacentHTML("beforeend", `<div class="prisma-world-modal prisma-world-outcome"><article style="--place:${place.color}"><span><i class="fa-solid fa-shuffle"></i>Consequência imediata</span><h2>${safe(choice.label)}</h2><p>${safe(choice.outcome)}</p><div class="prisma-effect-list">${storyEffectChips(choice.effects || {})}${choice.money ? `<span class="${choice.money > 0 ? "is-positive" : "is-negative"}">Dinheiro ${choice.money > 0 ? "+" : ""}${choice.money}</span>` : ""}</div>${followedObjective ? `<small>Você seguiu a sugestão. Uma nova missão apareceu, mas continua livre para ignorá-la.</small>` : `<small>Você saiu da rota proposta. Essa escolha também passou a fazer parte da história.</small>`}<button type="button" class="prisma-primary" data-world-continue>Voltar ao mapa e caminhar</button></article></div>`);
+    root.querySelector("[data-world-continue]")?.addEventListener("click", () => {
+      root.querySelector(".prisma-world-modal")?.remove();
+      worldAutoWalkFrom(place);
+      setTimeout(resolveDueWorldConsequence, 180);
+    });
+  }
+
+  function worldAutoWalkFrom(place) {
+    const world = state.world;
+    const center = { x: WORLD.width / 2, y: WORLD.height / 2 };
+    const dx = center.x - place.entrance.x, dy = center.y - place.entrance.y, length = Math.hypot(dx, dy) || 1;
+    world.autoTarget = { x: place.entrance.x + dx / length * 70, y: place.entrance.y + dy / length * 70 };
+  }
+
+  function resolveDueWorldConsequence() {
+    const world = state.world;
+    const index = world.pending.findIndex((item) => item.due <= state.totalDecisions);
+    if (index < 0 || root.querySelector(".prisma-world-modal")) return;
+    const pending = world.pending.splice(index, 1)[0];
+    const roll = ((state.chosenNumber * 37 + state.totalDecisions * 19 + pending.id.length * 7) % 100) / 100;
+    const good = pending.chance == null || roll < Number(pending.chance);
+    const text = pending.chance == null ? pending.text : (good ? pending.good : pending.bad);
+    const effects = pending.chance == null ? pending.effects : (good ? pending.goodEffects : pending.badEffects);
+    const money = good ? Number(pending.goodMoney || 0) : Number(pending.badMoney || 0);
+    applyStoryEffects(effects || {}); world.money += money; updateWorldHud();
+    root.insertAdjacentHTML("beforeend", `<div class="prisma-world-modal prisma-world-delayed"><article><span><i class="fa-solid fa-hourglass-half"></i>Uma decisão voltou</span><h2>${safe(pending.title)}</h2><p>${safe(text)}</p><div class="prisma-effect-list">${storyEffectChips(effects || {})}${money ? `<span class="is-positive">Dinheiro +${money}</span>` : ""}</div><button type="button" class="prisma-primary" data-world-delayed-close>Continuar</button></article></div>`);
+    root.querySelector("[data-world-delayed-close]")?.addEventListener("click", () => root.querySelector(".prisma-world-modal")?.remove());
+  }
+
+  function saveWorldDecision(place, event, choice, followedObjective) {
+    const database = db();
+    if (!database || !state.playerName) return Promise.resolve(false);
+    const id = playerId(), now = Date.now(), world = state.world;
+    const payload = { type: "vida-real", placeId: place.id, placeName: place.name, event: event.title, choice: choice.label, outcome: choice.outcome, followedObjective, effects: choice.effects || {}, money: world.money, energy: world.energy, time: worldTime(world.minutes), transport: world.transport, decisionNumber: state.totalDecisions, number: state.chosenNumber, prismId: state.prism.id, characterId: state.character.id, decidedAt: now };
+    const decision = database.ref(`${GAME_PATH}/sessions/${id}/${state.sessionId}/decisions`).push().set(payload);
+    const session = database.ref(`${GAME_PATH}/sessions/${id}/${state.sessionId}`).update({ playerName: state.playerName, characterId: state.character.id, characterProfile: state.character.title, totalDecisions: state.totalDecisions, currentPlace: place.id, currentObjective: currentObjective().place, money: world.money, energy: world.energy, transport: world.transport, stats: state.storyStats, updatedAt: now });
+    const ranking = database.ref(`${GAME_PATH}/ranking/${id}`).transaction((current) => ({ ...(current || {}), playerName: state.playerName, characterId: state.character.id, characterProfile: state.character.title, totalDecisions: Number(current?.totalDecisions || 0) + 1, longestJourney: Math.max(Number(current?.longestJourney || 0), state.totalDecisions), freeChoices: Number(current?.freeChoices || 0) + (followedObjective ? 0 : 1), chosenNumber: state.chosenNumber, prismId: state.prism.id, lastPlace: place.name, updatedAt: now }));
+    return Promise.allSettled([decision, session, ranking]);
   }
 
   function storyEngine() {
@@ -623,7 +1003,7 @@
 
   async function showRanking() {
     root?.querySelector("[data-ranking-modal]")?.remove();
-    root?.insertAdjacentHTML("beforeend", `<div class="prisma-modal prisma-ranking-modal" data-ranking-modal><section><button type="button" class="prisma-modal-close" data-close-ranking aria-label="Fechar">×</button><span class="prisma-modal-icon"><i class="fa-solid fa-trophy"></i></span><h2>Ranking das Jornadas</h2><p>Ordenado por capítulos concluídos e decisões vividas. Não é um ranking de respostas “certas”.</p><div class="prisma-ranking-list" data-ranking-list><span>Carregando ranking...</span></div></section></div>`);
+    root?.insertAdjacentHTML("beforeend", `<div class="prisma-modal prisma-ranking-modal" data-ranking-modal><section><button type="button" class="prisma-modal-close" data-close-ranking aria-label="Fechar">×</button><span class="prisma-modal-icon"><i class="fa-solid fa-trophy"></i></span><h2>Ranking das Jornadas</h2><p>Ordenado pela quantidade de decisões vividas no mapa, incluindo escolhas fora da missão sugerida.</p><div class="prisma-ranking-list" data-ranking-list><span>Carregando ranking...</span></div></section></div>`);
     root?.querySelector("[data-close-ranking]")?.addEventListener("click", () => root.querySelector("[data-ranking-modal]")?.remove());
     const list = root?.querySelector("[data-ranking-list]");
     const database = db();
@@ -632,13 +1012,13 @@
       const snapshot = await database.ref(`${GAME_PATH}/ranking`).once("value");
       const rows = [];
       snapshot.forEach((child) => { rows.push({ id: child.key, ...(child.val() || {}) }); });
-      rows.sort((a, b) => Number(b.chaptersCompleted || 0) - Number(a.chaptersCompleted || 0) || Number(b.longestJourney || b.totalDecisions || 0) - Number(a.longestJourney || a.totalDecisions || 0) || Number(b.bestScore || 0) - Number(a.bestScore || 0));
-      list.innerHTML = rows.length ? rows.slice(0, 30).map((row, index) => `<article class="${row.id === playerId() ? "is-me" : ""}"><b>${index + 1}</b><span><strong>${safe(row.playerName || "Jogador")}</strong><small>${Number(row.chaptersCompleted || 0)} capítulo(s) · ${Number(row.longestJourney || row.totalDecisions || 0)} decisões · número ${Number(row.chosenNumber || 0) || "-"}</small></span><em>${safe(row.lastEnding || `${Number(row.bestScore || 0)} impacto`)}</em></article>`).join("") : `<span>Ninguém entrou no ranking ainda. Seja a primeira pessoa.</span>`;
+      rows.sort((a, b) => Number(b.longestJourney || b.totalDecisions || 0) - Number(a.longestJourney || a.totalDecisions || 0) || Number(b.freeChoices || 0) - Number(a.freeChoices || 0) || Number(b.bestScore || 0) - Number(a.bestScore || 0));
+      list.innerHTML = rows.length ? rows.slice(0, 30).map((row, index) => `<article class="${row.id === playerId() ? "is-me" : ""}"><b>${index + 1}</b><span><strong>${safe(row.playerName || "Jogador")}</strong><small>${Number(row.longestJourney || row.totalDecisions || 0)} decisões · ${Number(row.freeChoices || 0)} fora da rota · número ${Number(row.chosenNumber || 0) || "-"}</small></span><em>${safe(row.lastPlace || row.lastEnding || "Explorando")}</em></article>`).join("") : `<span>Ninguém entrou no ranking ainda. Seja a primeira pessoa.</span>`;
     } catch (error) { list.innerHTML = "Não foi possível carregar o ranking agora."; }
   }
 
   function bindCommon() {
-    root.querySelectorAll("[data-back-games]").forEach((button) => button.addEventListener("click", () => { location.hash = "#jogos"; window.mostrarJogos?.(); }));
+    root.querySelectorAll("[data-back-games]").forEach((button) => button.addEventListener("click", () => { cleanupWorld(); location.hash = "#jogos"; window.mostrarJogos?.(); }));
     root.querySelectorAll("[data-ranking]").forEach((button) => button.addEventListener("click", showRanking));
   }
 
@@ -668,6 +1048,7 @@
   function destroyPrismaDecisoes() {
     clearTimeout(nextTimer);
     nextTimer = null;
+    cleanupWorld();
     document.body.classList.remove("prisma-decisoes-active");
     root = null;
     state = null;
@@ -675,5 +1056,5 @@
 
   window.mostrarPrismaDecisoes = mostrarPrismaDecisoes;
   window.destroyPrismaDecisoes = destroyPrismaDecisoes;
-  window.__PRISMA_DECISOES_CORE__ = { characters, prisms, questionBlocks, scenes: SCENES };
+  window.__PRISMA_DECISOES_CORE__ = { characters, prisms, questionBlocks, scenes: SCENES, worldPlaces: WORLD_PLACES, worldObjectives: WORLD_OBJECTIVES, worldEvents: WORLD_EVENTS };
 })();

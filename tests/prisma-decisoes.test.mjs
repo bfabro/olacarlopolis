@@ -39,6 +39,24 @@ test("tres prismas usam quantidade de lados para gerar possibilidades", () => {
   assert.match(source, /Mova a luz: o ponto de entrada altera os números/);
   assert.match(source, /pointermove/);
   assert.match(source, /touchmove/);
+  assert.match(source, /prisma-ray-choice-stage/);
+  assert.match(source, /Cada raio carrega um número/);
+  assert.match(css, /prisma-number-rays/);
+});
+
+test("mapa aberto permite caminhar e decidir fora da rota sugerida", () => {
+  assert.ok(core.worldPlaces.length >= 7);
+  assert.ok(core.worldObjectives.length >= 7);
+  for (const place of ["mercado", "loterica", "padaria", "casa", "trabalho", "posto", "parque"]) assert.ok(core.worldEvents[place]?.length);
+  assert.match(source, /function renderWorldMap/);
+  assert.match(source, /requestAnimationFrame\(worldLoop\)/);
+  assert.match(source, /WASD, setas ou controles na tela/);
+  assert.match(source, /Sugestão atual — você pode ignorar/);
+  assert.match(source, /followedObjective/);
+  assert.match(source, /pending\.push/);
+  assert.match(source, /transport: "carro"/);
+  assert.match(css, /prisma-world-stage/);
+  assert.match(css, /prisma-world-dpad/);
 });
 
 test("confirmacao permite assumir ou voltar e trocar o numero", () => {
@@ -95,7 +113,7 @@ test("jogo aparece no hub e e carregado sob demanda", () => {
   assert.match(site, /Prisma das Decisões/);
   assert.match(site, /carregarPrismaDecisoes/);
   assert.match(site, /prisma-historias\.js\?v=2/);
-  assert.match(site, /prisma-decisoes\.js\?v=3/);
-  assert.match(site, /prisma-decisoes\.css\?v=3/);
+  assert.match(site, /prisma-decisoes\.js\?v=4/);
+  assert.match(site, /prisma-decisoes\.css\?v=4/);
   assert.match(site, /config\.ativo === false/);
 });
