@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const source = readFileSync(new URL("../prisma-decisoes.js", import.meta.url), "utf8");
+const storySource = readFileSync(new URL("../prisma-historias.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../prisma-decisoes.css", import.meta.url), "utf8");
 const site = readFileSync(new URL("../script.js", import.meta.url), "utf8");
 const panel = readFileSync(new URL("../admin/painel.js", import.meta.url), "utf8");
@@ -13,6 +14,9 @@ const rules = JSON.parse(readFileSync(new URL("../database.rules.json", import.m
 const context = { window: {}, globalThis: { crypto: { randomUUID: () => "test-uuid" } }, console };
 vm.runInNewContext(source, context);
 const core = context.window.__PRISMA_DECISOES_CORE__;
+const storyContext = { window: {} };
+vm.runInNewContext(storySource, storyContext);
+const story = storyContext.window.PRISMA_STORY_ENGINE;
 
 test("personagens preservam o mesmo rosto com caracteristicas diferentes", () => {
   assert.equal(core.characters.length, 3);
@@ -41,25 +45,37 @@ test("confirmacao permite assumir ou voltar e trocar o numero", () => {
   assert.match(source, /Sim, eu assumo/);
 });
 
-test("motor possui blocos dificuldades e duas respostas com uma correta", () => {
-  assert.equal(core.questionBlocks.length, 5);
-  for (const block of core.questionBlocks) {
-    for (const difficulty of ["facil", "media", "dificil"]) {
-      assert.ok(block[difficulty].length >= 4);
-      block[difficulty].forEach((question) => assert.equal(question.length, 3));
-    }
+test("motor narrativo oferece centenas de problemas sem resposta perfeita", () => {
+  for (const characterId of ["intuicao", "analise", "coragem"]) {
+    const events = story.eventsFor(characterId);
+    assert.ok(events.length >= 600);
+    assert.equal(new Set(events.map((event) => event.id)).size, events.length);
+    events.forEach((event) => assert.equal(event.choices.length, 2));
   }
-  assert.ok(core.scenes.length >= 8);
-  assert.match(source, /state\.score \+= correct \? 1 : -1/);
-  assert.match(source, /setTimeout\(\(\) => renderQuestion\(\)/);
+  assert.notDeepEqual(story.eventsFor("intuicao").slice(16, 22).map((event) => event.id), story.eventsFor("analise").slice(16, 22).map((event) => event.id));
+  assert.match(source, /Não existe resposta perfeita\. Existem valores, riscos e consequências/);
+  assert.match(source, /state\.usedEventIds/);
 });
 
 test("nome e obrigatorio para historico e ranking", () => {
-  assert.match(source, /O nome é obrigatório para salvar seu histórico e participar do ranking/);
+  assert.match(source, /O nome é obrigatório para salvar a história, seus desfechos e a posição no ranking/);
   assert.match(source, /if \(name\.length < 2\)/);
   assert.match(source, /jogos\/prismaDecisoes/);
-  assert.match(source, /\/sessions\/\$\{id\}\/\$\{state\.sessionId\}\/answers/);
+  assert.match(source, /\/sessions\/\$\{id\}\/\$\{state\.sessionId\}\/decisions/);
   assert.match(source, /\/ranking\/\$\{id\}/);
+});
+
+test("mapa caminhos atributos e desfechos mudam com as decisoes", () => {
+  assert.equal(story.routes.length, 4);
+  assert.ok(Object.keys(story.locations).length >= 8);
+  assert.match(source, /function renderStoryMap/);
+  assert.match(source, /function chooseStoryPath/);
+  assert.match(source, /function renderStoryOutcome/);
+  assert.match(source, /function renderStoryEnding/);
+  assert.match(source, /applyStoryEffects\(choice\.effects\)/);
+  const empathetic = story.buildEnding("cidade", { empatia: 10, sabedoria: 1 });
+  const wise = story.buildEnding("cidade", { empatia: 1, sabedoria: 10 });
+  assert.notEqual(empathetic.title, wise.title);
 });
 
 test("admin master ativa ou pausa o jogo", () => {
@@ -75,7 +91,8 @@ test("admin master ativa ou pausa o jogo", () => {
 test("jogo aparece no hub e e carregado sob demanda", () => {
   assert.match(site, /Prisma das Decisões/);
   assert.match(site, /carregarPrismaDecisoes/);
-  assert.match(site, /prisma-decisoes\.js\?v=1/);
-  assert.match(site, /prisma-decisoes\.css\?v=1/);
+  assert.match(site, /prisma-historias\.js\?v=1/);
+  assert.match(site, /prisma-decisoes\.js\?v=2/);
+  assert.match(site, /prisma-decisoes\.css\?v=2/);
   assert.match(site, /config\.ativo === false/);
 });

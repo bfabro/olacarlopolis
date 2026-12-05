@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 961,
-  label: "v961",
+  numero: 962,
+  label: "v962",
   data: "2026-12-05",
-  nota: "Admin Master controla o novo jogo Prisma das Decisões, com ranking e perguntas infinitas."
+  nota: "Prisma das Decisões evoluiu para uma história ramificada, com mapa, consequências e múltiplos desfechos."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -995,7 +995,7 @@ const viewCopy = {
   combustiveisConfig: ["Preço Combustível", "Busque postos da ANP, selecione os publicados e atualize os preços de bomba."],
   sobreNos: ["Sobre nós", "Edite o conteúdo institucional apresentado no site público."],
   pescaConfig: ["CarloPesca", "Gerencie rodadas, campeonatos, etapas e premiações."],
-  prismaDecisoesConfig: ["Prisma das Decisões", "Ative ou pause o jogo infinito de escolhas e consequências."],
+  prismaDecisoesConfig: ["Prisma das Decisões", "Ative ou pause a história ramificada de escolhas e consequências."],
   xadrezConfig: ["Xadrez", "Configure campeonato e premio do jogo de xadrez."],
   usuarios: ["Usuarios", "Crie acessos e vincule clientes."],
   minhaEmpresa: ["Minha empresa", "Edite os dados liberados para seu cadastro."],
@@ -11124,7 +11124,7 @@ async function renderPrismaDecisoesConfig() {
   const active = config.ativo !== false;
   $("prismaDecisoesConfigActive").checked = active;
   $("prismaDecisoesConfigName").value = config.nome || "Prisma das Decisões";
-  $("prismaDecisoesConfigDescription").value = config.descricao || "Ilumine prismas, escolha um caminho e enfrente perguntas em uma jornada infinita de decisões e consequências.";
+  $("prismaDecisoesConfigDescription").value = config.descricao || "Ilumine prismas, escolha um destino e conduza Lia por uma história em que cada decisão muda o desfecho.";
   if ($("prismaDecisoesAdminStatus")) {
     $("prismaDecisoesAdminStatus").textContent = active ? "Ativo" : "Pausado";
     $("prismaDecisoesAdminStatus").classList.toggle("is-inactive", !active);
@@ -31503,7 +31503,7 @@ function bindEvents() {
     const payload = {
       ativo: $("prismaDecisoesConfigActive")?.checked !== false,
       nome: $("prismaDecisoesConfigName")?.value.trim().slice(0, 80) || "Prisma das Decisões",
-      descricao: $("prismaDecisoesConfigDescription")?.value.trim().slice(0, 220) || "Uma jornada de escolhas, perguntas e consequências.",
+      descricao: $("prismaDecisoesConfigDescription")?.value.trim().slice(0, 220) || "Uma história de escolhas, caminhos e consequências.",
       updatedAt: serverTimestamp(),
       updatedBy: state.user?.uid || ""
     };
