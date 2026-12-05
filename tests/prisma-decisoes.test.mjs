@@ -30,6 +30,8 @@ test("cada personagem oferece tres perfis com caracteristicas diferentes", () =>
   assert.match(source, /Escolha uma das 3 versões para começar/);
   assert.match(source, /images\/jogos\/prisma-personagens\/caio-estrategista\.png/);
   assert.match(source, /images\/jogos\/prisma-personagens\/lia-investigadora\.png/);
+  assert.doesNotMatch(source, /data-continue-character/);
+  assert.match(source, /setTimeout\(renderPrismPhase, 140\)/);
 });
 
 test("tres prismas usam quantidade de lados para gerar possibilidades", () => {
@@ -42,6 +44,9 @@ test("tres prismas usam quantidade de lados para gerar possibilidades", () => {
   assert.match(source, /prisma-ray-choice-stage/);
   assert.match(source, /Cada raio carrega um número/);
   assert.match(css, /prisma-number-rays/);
+  assert.match(source, /prisma-refraction-rays[\s\S]*Raios refratados com números/);
+  assert.match(source, /--label-angle/);
+  assert.match(css, /prisma-refraction-rays i b/);
 });
 
 test("mapa aberto permite caminhar e decidir fora da rota sugerida", () => {
@@ -57,6 +62,11 @@ test("mapa aberto permite caminhar e decidir fora da rota sugerida", () => {
   assert.match(source, /transport: "carro"/);
   assert.match(css, /prisma-world-stage/);
   assert.match(css, /prisma-world-dpad/);
+  assert.match(source, /function drawWorldRoad/);
+  assert.match(source, /function drawWorldTree/);
+  assert.match(source, /function drawParkedCar/);
+  assert.match(source, /world\.moving\?Math\.sin/);
+  assert.doesNotMatch(source, /world\.characterImage/);
 });
 
 test("confirmacao permite assumir ou voltar e trocar o numero", () => {
@@ -113,7 +123,7 @@ test("jogo aparece no hub e e carregado sob demanda", () => {
   assert.match(site, /Prisma das Decisões/);
   assert.match(site, /carregarPrismaDecisoes/);
   assert.match(site, /prisma-historias\.js\?v=2/);
-  assert.match(site, /prisma-decisoes\.js\?v=4/);
-  assert.match(site, /prisma-decisoes\.css\?v=4/);
+  assert.match(site, /prisma-decisoes\.js\?v=5/);
+  assert.match(site, /prisma-decisoes\.css\?v=5/);
   assert.match(site, /config\.ativo === false/);
 });

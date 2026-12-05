@@ -265,14 +265,13 @@
         const options = characters.filter((character) => character.family === family);
         return `<section class="prisma-character-family"><header><span>${family === "caio" ? "Personagem 1" : "Personagem 2"}</span><h2>${options[0].name}</h2><small>Escolha uma das 3 versões para começar</small></header><div class="prisma-character-grid">${options.map((character) => characterFace(character, state.character?.id === character.id)).join("")}</div></section>`;
       }).join("")}</div>
-      <button class="prisma-primary" type="button" data-continue-character ${state.character ? "" : "disabled"}>Entrar na sala dos prismas <i class="fa-solid fa-arrow-right"></i></button>
     </section>`;
     bindCommon();
     root.querySelectorAll("[data-character]").forEach((button) => button.addEventListener("click", () => {
       state.character = characters.find((item) => item.id === button.dataset.character) || characters[0];
-      renderCharacterPhase();
+      button.classList.add("is-selected");
+      setTimeout(renderPrismPhase, 140);
     }));
-    root.querySelector("[data-continue-character]")?.addEventListener("click", renderPrismPhase);
   }
 
   function prismMarkup(prism) {
@@ -296,9 +295,16 @@
     const stage = root.querySelector("[data-light-stage]");
     if (stage) {
       stage.dataset.activePrism = prism.id;
-      stage.style.setProperty("--refraction-shift", `${Math.round((x - .5) * 34)}deg`);
+      const shift = Math.round((x - .5) * 34);
+      stage.style.setProperty("--refraction-shift", `${shift}deg`);
       stage.style.setProperty("--number-drift-x", `${Math.round((x - .5) * 26)}px`);
       stage.style.setProperty("--number-drift-y", `${Math.round((.5 - y) * 20)}px`);
+      const rays = stage.querySelector(".prisma-refraction-rays");
+      if (rays) rays.innerHTML = state.prismValues.map((value, index) => {
+        const spread = (index - (state.prismValues.length - 1) / 2) * (48 / Math.max(1, state.prismValues.length - 1));
+        const angle = spread + shift;
+        return `<i style="--ray:${index};--ray-angle:${angle}deg"><b style="--label-angle:${-angle}deg">${value}</b></i>`;
+      }).join("");
     }
     root.querySelectorAll("[data-prism]").forEach((element) => element.classList.toggle("is-lit", element.dataset.prism === prism.id));
     const projection = root.querySelector("[data-projection]");
@@ -342,7 +348,7 @@
       <div class="prisma-lab-copy"><h1>Ilumine a face frontal</h1><p>Mova a lanterna até a luz atingir a frente do prisma. Os raios atravessarão o cristal e aparecerão do outro lado.</p></div>
       <div class="prisma-light-stage" data-light-stage>
         <div class="prisma-wall"><div class="prisma-projection" data-projection><span>A parede aguarda sua luz</span><div><b>?</b></div><small>Aponte para um dos três prismas.</small></div></div>
-        <div class="prisma-beam"></div><div class="prisma-refraction-rays" aria-hidden="true">${Array.from({ length: 7 }, (_, index) => `<i style="--ray:${index}"></i>`).join("")}</div><div class="prisma-flashlight"><i class="fa-solid fa-lightbulb"></i></div>
+        <div class="prisma-beam"></div><div class="prisma-refraction-rays" aria-label="Raios refratados com números"></div><div class="prisma-flashlight"><i class="fa-solid fa-lightbulb"></i></div>
         <div class="prisma-crystals">${prisms.map(prismMarkup).join("")}</div>
       </div>
       <button class="prisma-primary" type="button" data-choose-prism disabled>Ilumine um prisma primeiro</button>
@@ -415,7 +421,7 @@
       money: 100 + (state.chosenNumber % 31), energy: 8, minutes: 8 * 60,
       transport: "pe", distance: 0, visits: {}, pending: [], objectiveIndex,
       objective: WORLD_OBJECTIVES[objectiveIndex], objectiveCompleted: 0,
-      autoTarget: null, lastPlace: "", characterImage: null
+      autoTarget: null, lastPlace: ""
     };
   }
 
@@ -465,8 +471,6 @@
     world.ctx = canvas.getContext("2d");
     world.abort = new AbortController();
     const signal = world.abort.signal;
-    world.characterImage = new Image();
-    world.characterImage.src = state.character.image;
     const keyMap = { ArrowUp: "up", w: "up", W: "up", ArrowDown: "down", s: "down", S: "down", ArrowLeft: "left", a: "left", A: "left", ArrowRight: "right", d: "right", D: "right" };
     window.addEventListener("keydown", (event) => {
       const direction = keyMap[event.key];
@@ -533,6 +537,9 @@
         const speed = (world.transport === "carro" ? .27 : .15) * dt;
         moveWorldPlayer(dx / length, dy / length, speed);
       }
+      world.moving = Boolean(dx || dy);
+    } else {
+      world.moving = false;
     }
     drawWorld(now);
     updateWorldInteraction();
@@ -543,44 +550,65 @@
     const world = state.world, ctx = world.ctx, cam = worldCamera();
     ctx.clearRect(0, 0, WORLD.viewWidth, WORLD.viewHeight);
     ctx.save(); ctx.translate(-cam.x, -cam.y);
-    ctx.fillStyle = "#77a95c"; ctx.fillRect(0, 0, WORLD.width, WORLD.height);
-    ctx.fillStyle = "rgba(255,255,255,.08)";
-    for (let x = 0; x < WORLD.width; x += 48) for (let y = 0; y < WORLD.height; y += 48) if ((x / 48 + y / 48) % 2) ctx.fillRect(x, y, 48, 48);
-    ctx.fillStyle = "#434a56"; ctx.fillRect(0, 320, WORLD.width, 210); ctx.fillRect(370, 0, 340, WORLD.height); ctx.fillRect(1070, 0, 170, WORLD.height);
-    ctx.fillStyle = "#f5d76e"; for (let x = 10; x < WORLD.width; x += 95) ctx.fillRect(x, 421, 52, 6); for (let y = 8; y < WORLD.height; y += 86) { ctx.fillRect(537, y, 6, 45); ctx.fillRect(1151, y, 6, 45); }
-    ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, 308, WORLD.width, 12); ctx.fillRect(0, 530, WORLD.width, 12); ctx.fillRect(358, 0, 12, WORLD.height); ctx.fillRect(710, 0, 12, WORLD.height);
+    const grass = ctx.createLinearGradient(0, 0, WORLD.width, WORLD.height); grass.addColorStop(0, "#6f9e54"); grass.addColorStop(.55, "#84ad61"); grass.addColorStop(1, "#5d914f"); ctx.fillStyle = grass; ctx.fillRect(0, 0, WORLD.width, WORLD.height);
+    for (let x = 8; x < WORLD.width; x += 37) for (let y = 12; y < WORLD.height; y += 43) { const tone = (x * 13 + y * 7) % 3; ctx.fillStyle = tone ? "rgba(38,91,45,.12)" : "rgba(229,244,190,.12)"; ctx.fillRect(x, y, 2, 6); }
+    drawWorldRoad(ctx, 0, 320, WORLD.width, 210, "horizontal"); drawWorldRoad(ctx, 370, 0, 340, WORLD.height, "vertical"); drawWorldRoad(ctx, 1070, 0, 170, WORLD.height, "vertical");
+    ctx.fillStyle = "#c8c5b8"; ctx.fillRect(0, 302, WORLD.width, 18); ctx.fillRect(0, 530, WORLD.width, 18); ctx.fillRect(350, 0, 20, WORLD.height); ctx.fillRect(710, 0, 20, WORLD.height); ctx.fillRect(1050, 0, 20, WORLD.height); ctx.fillRect(1240, 0, 20, WORLD.height);
+    ctx.fillStyle = "rgba(255,255,255,.38)"; for (let x = 0; x < WORLD.width; x += 28) { ctx.fillRect(x, 305, 18, 2); ctx.fillRect(x, 540, 18, 2); } for (let y = 0; y < WORLD.height; y += 28) { ctx.fillRect(357, y, 2, 18); ctx.fillRect(718, y, 2, 18); ctx.fillRect(1057, y, 2, 18); ctx.fillRect(1248, y, 2, 18); }
+    drawCrosswalk(ctx, 390, 338, "vertical"); drawCrosswalk(ctx, 665, 472, "vertical"); drawCrosswalk(ctx, 1088, 338, "vertical"); drawCrosswalk(ctx, 1188, 472, "vertical");
+    [[42,285],[405,282],[760,282],[1010,286],[1325,288],[340,585],[770,585],[1015,558],[1350,570]].forEach(([x,y], index) => drawWorldTree(ctx, x, y, 1 + (index % 3) * .08));
+    [[330,343],[745,506],[1024,343],[1275,506]].forEach(([x,y]) => drawStreetlight(ctx,x,y));
+    drawParkedCar(ctx, 770, 357, "#dbeafe", false); drawParkedCar(ctx, 890, 495, "#b91c1c", true); drawParkedCar(ctx, 1295, 365, "#1d4ed8", false);
     WORLD_PLACES.forEach((place) => drawWorldPlace(ctx, place, now));
     drawWorldPlayer(ctx, world, now);
     ctx.restore();
   }
 
+  function worldRoundRect(ctx, x, y, width, height, radius = 10) {
+    const r = Math.min(radius, width / 2, height / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + width, y, x + width, y + height, r); ctx.arcTo(x + width, y + height, x, y + height, r); ctx.arcTo(x, y + height, x, y, r); ctx.arcTo(x, y, x + width, y, r); ctx.closePath();
+  }
+
+  function drawWorldRoad(ctx, x, y, width, height, direction) {
+    const road = direction === "horizontal" ? ctx.createLinearGradient(0, y, 0, y + height) : ctx.createLinearGradient(x, 0, x + width, 0); road.addColorStop(0, "#4a5058"); road.addColorStop(.5, "#333940"); road.addColorStop(1, "#4b5159"); ctx.fillStyle = road; ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = "rgba(255,255,255,.035)"; for (let i = 0; i < width + height; i += 31) { if (direction === "horizontal") ctx.fillRect(x + i, y + 22 + (i % 5) * 27, 8, 2); else ctx.fillRect(x + 22 + (i % 5) * 45, y + i, 2, 8); }
+    ctx.fillStyle = "#e9d06a"; if (direction === "horizontal") for (let i = x + 18; i < x + width; i += 92) ctx.fillRect(i, y + height / 2 - 3, 52, 6); else for (let i = y + 18; i < y + height; i += 92) ctx.fillRect(x + width / 2 - 3, i, 6, 52);
+  }
+
+  function drawCrosswalk(ctx, x, y, direction) { ctx.fillStyle = "rgba(248,250,252,.82)"; for (let i = 0; i < 7; i += 1) direction === "vertical" ? ctx.fillRect(x + i * 16, y, 10, 48) : ctx.fillRect(x, y + i * 16, 48, 10); }
+  function drawWorldTree(ctx, x, y, scale = 1) { ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale); ctx.fillStyle="rgba(15,45,25,.25)"; ctx.beginPath(); ctx.ellipse(7,18,29,12,-.2,0,Math.PI*2); ctx.fill(); ctx.fillStyle="#6b4425"; ctx.fillRect(-4,3,8,24); ["#255f38","#2f7542","#3f8b4c"].forEach((color,index)=>{ctx.fillStyle=color;ctx.beginPath();ctx.arc((index-1)*10,-5-index*3,20-index*2,0,Math.PI*2);ctx.fill()}); ctx.restore(); }
+  function drawStreetlight(ctx,x,y){ctx.save();ctx.strokeStyle="#374151";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-43);ctx.lineTo(x+11,y-43);ctx.stroke();ctx.fillStyle="#fef3c7";ctx.shadowColor="#fde68a";ctx.shadowBlur=14;ctx.fillRect(x+7,y-47,12,8);ctx.restore()}
+  function drawParkedCar(ctx,x,y,color,vertical){ctx.save();ctx.translate(x,y);if(vertical)ctx.rotate(Math.PI/2);ctx.fillStyle="rgba(0,0,0,.22)";worldRoundRect(ctx,-34,-14,72,34,10);ctx.fill();ctx.fillStyle=color;worldRoundRect(ctx,-36,-17,72,32,9);ctx.fill();ctx.fillStyle="#8ecae6";worldRoundRect(ctx,-17,-13,34,24,6);ctx.fill();ctx.fillStyle="#111827";ctx.fillRect(-27,-20,13,5);ctx.fillRect(14,-20,13,5);ctx.fillRect(-27,15,13,5);ctx.fillRect(14,15,13,5);ctx.restore()}
+
   function drawWorldPlace(ctx, place, now) {
     const objective = currentObjective().place === place.id;
     ctx.save();
-    ctx.shadowColor = "rgba(0,0,0,.28)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
-    ctx.fillStyle = place.color; ctx.fillRect(place.x, place.y, place.w, place.h);
-    ctx.shadowColor = "transparent"; ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.fillRect(place.x + 10, place.y + 12, place.w - 20, 35);
-    ctx.fillStyle = "#f8fafc"; ctx.font = "900 20px system-ui"; ctx.textAlign = "center"; ctx.fillText(place.name, place.x + place.w / 2, place.y + 37);
-    ctx.fillStyle = "#263244"; ctx.fillRect(place.entrance.x - 24, place.entrance.y - 35, 48, 35);
-    ctx.fillStyle = objective ? `rgba(250,204,21,${.72 + Math.sin(now / 220) * .25})` : "#e2e8f0";
-    ctx.beginPath(); ctx.arc(place.entrance.x, place.entrance.y + 8, objective ? 17 : 10, 0, Math.PI * 2); ctx.fill();
-    if (objective) { ctx.fillStyle = "#713f12"; ctx.font = "900 12px system-ui"; ctx.fillText("OBJETIVO", place.entrance.x, place.entrance.y + 42); }
-    if (place.id === "parque") { ctx.fillStyle = "#14532d"; for (let x = place.x + 38; x < place.x + place.w; x += 68) { ctx.beginPath(); ctx.arc(x, place.y + 95 + (x % 3) * 22, 25, 0, Math.PI * 2); ctx.fill(); } }
+    if (place.id === "parque") {
+      ctx.fillStyle="#3f7c46";worldRoundRect(ctx,place.x,place.y,place.w,place.h,24);ctx.fill();ctx.strokeStyle="#d8cfaa";ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(place.x+20,place.y+place.h-35);ctx.quadraticCurveTo(place.x+place.w*.5,place.y+40,place.x+place.w-20,place.y+place.h-55);ctx.stroke();for(let x=place.x+40;x<place.x+place.w;x+=74)drawWorldTree(ctx,x,place.y+72+(x%4)*25,.78);ctx.fillStyle="#754c2c";ctx.fillRect(place.x+135,place.y+145,62,8);ctx.fillRect(place.x+143,place.y+153,5,18);ctx.fillRect(place.x+185,place.y+153,5,18);
+    } else {
+      ctx.shadowColor = "rgba(0,0,0,.32)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 10; const roof=ctx.createLinearGradient(place.x,place.y,place.x,place.y+place.h);roof.addColorStop(0,place.color);roof.addColorStop(1,"#303747");ctx.fillStyle=roof;worldRoundRect(ctx,place.x,place.y,place.w,place.h,12);ctx.fill();ctx.shadowColor="transparent";
+      ctx.fillStyle="rgba(255,255,255,.12)";for(let y=place.y+12;y<place.y+place.h-50;y+=18)ctx.fillRect(place.x+8,y,place.w-16,2);
+      ctx.fillStyle="#e9e3d5";ctx.fillRect(place.x+4,place.y+place.h-58,place.w-8,58);ctx.fillStyle="#9ed3e5";for(let x=place.x+16;x<place.x+place.w-42;x+=55){worldRoundRect(ctx,x,place.y+place.h-48,36,28,4);ctx.fill();ctx.fillStyle="#d8f2f8";ctx.fillRect(x+4,place.y+place.h-44,3,20);ctx.fillStyle="#9ed3e5"}
+      if (["mercado","padaria"].includes(place.id)){for(let x=place.x+4,index=0;x<place.x+place.w-4;x+=24,index++){ctx.fillStyle=index%2?"#fff7ed":place.color;ctx.fillRect(x,place.y+place.h-65,24,14)}}
+    }
+    ctx.fillStyle="rgba(8,15,28,.74)";worldRoundRect(ctx,place.x+16,place.y+14,place.w-32,38,9);ctx.fill();ctx.fillStyle="#fff";ctx.font="900 19px system-ui";ctx.textAlign="center";ctx.fillText(place.name,place.x+place.w/2,place.y+40);
+    ctx.fillStyle="#283445";ctx.fillRect(place.entrance.x-22,place.entrance.y-38,44,38);ctx.fillStyle="#8ed6ee";ctx.fillRect(place.entrance.x-15,place.entrance.y-32,25,25);
+    ctx.save();ctx.translate(place.entrance.x,place.entrance.y+12);ctx.rotate(Math.PI/4);ctx.fillStyle=objective?`rgba(250,204,21,${.76+Math.sin(now/220)*.2})`:"#e2e8f0";ctx.fillRect(objective?-12:-7,objective?-12:-7,objective?24:14,objective?24:14);ctx.restore();
+    if(objective){ctx.fillStyle="#422006";ctx.font="900 11px system-ui";ctx.fillText("OBJETIVO",place.entrance.x,place.entrance.y+43)}
     ctx.restore();
   }
 
   function drawWorldPlayer(ctx, world, now) {
     ctx.save(); ctx.translate(world.x, world.y);
     if (world.transport === "carro") {
-      ctx.fillStyle = state.character.color; ctx.fillRect(-29, -16, 58, 32); ctx.fillStyle = "#bde8ff"; ctx.fillRect(-15, -12, 30, 12); ctx.fillStyle = "#111827"; ctx.beginPath(); ctx.arc(-18, 18, 7, 0, Math.PI * 2); ctx.arc(18, 18, 7, 0, Math.PI * 2); ctx.fill();
+      const vertical=["up","down"].includes(world.facing);if(vertical)ctx.rotate(Math.PI/2);ctx.fillStyle="rgba(0,0,0,.28)";worldRoundRect(ctx,-34,-14,72,34,10);ctx.fill();ctx.fillStyle=state.character.color;worldRoundRect(ctx,-37,-18,74,34,10);ctx.fill();ctx.fillStyle="#bde8ff";worldRoundRect(ctx,-17,-14,34,25,6);ctx.fill();ctx.fillStyle="#fff7d6";ctx.fillRect(27,-13,7,7);ctx.fillRect(27,7,7,7);ctx.fillStyle="#111827";ctx.fillRect(-27,-22,14,6);ctx.fillRect(14,-22,14,6);ctx.fillRect(-27,16,14,6);ctx.fillRect(14,16,14,6);
     } else {
-      ctx.fillStyle = "rgba(0,0,0,.25)"; ctx.beginPath(); ctx.ellipse(0, 18, 18, 7, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.save(); ctx.beginPath(); ctx.arc(0, -3, 24, 0, Math.PI * 2); ctx.clip();
-      if (world.characterImage?.complete && world.characterImage.naturalWidth) ctx.drawImage(world.characterImage, -29, -38, 58, 78);
-      else { ctx.fillStyle = state.character.color; ctx.fillRect(-24, -27, 48, 58); }
-      ctx.restore(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -3, 24, 0, Math.PI * 2); ctx.stroke();
+      const step=world.moving?Math.sin(now/85)*5:0,side=world.facing==="left"?-1:1;ctx.scale(side,1);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(2,25,17,6,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle="#172033";ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-6,12);ctx.lineTo(-8+step,27);ctx.moveTo(6,12);ctx.lineTo(8-step,27);ctx.stroke();
+      ctx.strokeStyle=state.character.color;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(-12,-5);ctx.lineTo(-16-step*.5,11);ctx.moveTo(12,-5);ctx.lineTo(16+step*.5,11);ctx.stroke();
+      ctx.fillStyle=state.character.color;worldRoundRect(ctx,-14,-12,28,30,9);ctx.fill();ctx.fillStyle="rgba(255,255,255,.28)";ctx.fillRect(-10,-7,20,4);
+      ctx.fillStyle="#d9956c";ctx.fillRect(-4,-18,8,8);ctx.beginPath();ctx.arc(0,-25,11,0,Math.PI*2);ctx.fill();ctx.fillStyle="#2d1c22";ctx.beginPath();if(state.character.family==="lia"){ctx.ellipse(-2,-28,12,10,-.1,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-11,-29,5,20)}else{ctx.arc(0,-29,11,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-9,-28,18,5)}ctx.fillStyle="#1f2937";ctx.fillRect(-11+step,27,10,5);ctx.fillRect(2-step,27,10,5);
     }
-    ctx.fillStyle = "#fff"; ctx.font = "800 11px system-ui"; ctx.textAlign = "center"; ctx.fillText(state.character.name, 0, world.transport === "carro" ? -23 : 34 + Math.sin(now / 170) * 1.5);
+    ctx.fillStyle = "#fff"; ctx.font = "800 11px system-ui"; ctx.textAlign = "center"; ctx.shadowColor="rgba(0,0,0,.8)";ctx.shadowBlur=4;ctx.fillText(state.character.name, 0, world.transport === "carro" ? -27 : 43);
     ctx.restore();
   }
 

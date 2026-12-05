@@ -89,10 +89,10 @@ async function abrirOlaPesca() {
 
 async function carregarPrismaDecisoes() {
   await Promise.all([
-    carregarEstiloSite("prisma-decisoes.css?v=4", "prisma-decisoes-css"),
+    carregarEstiloSite("prisma-decisoes.css?v=5", "prisma-decisoes-css"),
     carregarScriptSite("prisma-historias.js?v=2", "prisma-historias-js")
   ]);
-  await carregarScriptSite("prisma-decisoes.js?v=4", "prisma-decisoes-js");
+  await carregarScriptSite("prisma-decisoes.js?v=5", "prisma-decisoes-js");
 }
 
 async function abrirPrismaDecisoes() {
