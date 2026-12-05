@@ -13,9 +13,9 @@
   };
 
   const routes = [
-    { id: "cidade", name: "Reconstruir a cidade", start: "praca", color: "#fb7185", description: "Lia encontra uma comunidade dividida e decide como unir pessoas, recursos e confiança." },
+    { id: "cidade", name: "Reconstruir a cidade", start: "praca", color: "#fb7185", description: "{name} encontra uma comunidade dividida e decide como unir pessoas, recursos e confiança." },
     { id: "horizonte", name: "Buscar o horizonte", start: "estacao", color: "#60a5fa", description: "Uma mensagem misteriosa promete respostas além da última estação." },
-    { id: "origem", name: "Descobrir a origem da luz", start: "floresta", color: "#34d399", description: "Os prismas parecem ligados a ruínas esquecidas e a uma verdade sobre Lia." },
+    { id: "origem", name: "Descobrir a origem da luz", start: "floresta", color: "#34d399", description: "Os prismas parecem ligados a ruínas esquecidas e a uma verdade sobre {name}." },
     { id: "correntes", name: "Mudar o curso das águas", start: "porto", color: "#22d3ee", description: "O rio ameaça a região e cada solução transfere o risco para outro lugar." }
   ];
 
@@ -107,13 +107,13 @@
   };
 
   const endingTones = {
-    empatia: ["A Guardiã dos Vínculos", "Lia chega ao destino cercada por pessoas que decidiram continuar ao seu lado."],
-    sabedoria: ["A Arquiteta dos Caminhos", "Lia não encontrou uma resposta perfeita, mas construiu um caminho que suporta novas perguntas."],
-    coragem: ["A Primeira a Atravessar", "Lia abriu uma passagem que ninguém acreditava existir e deixou marcas para quem vier depois."],
-    recursos: ["A Construtora do Amanhã", "Lia preservou o necessário para transformar decisões em algo que continuará depois dela."],
-    reputacao: ["A Voz que Foi Ouvida", "As pessoas podem discordar de Lia, mas aprenderam a confiar na forma como ela decide."],
-    pistas: ["A Leitora dos Prismas", "As pistas reunidas revelaram que o prisma não previa destinos: ele mostrava consequências possíveis."],
-    relacoes: ["A Tecelã de Alianças", "Nenhum caminho foi percorrido sozinho; as relações mudaram o destino mais do que qualquer número."]
+    empatia: ["A Guardiã dos Vínculos", "O Guardião dos Vínculos", "{name} chega ao destino com pessoas que decidiram continuar ao seu lado."],
+    sabedoria: ["A Arquiteta dos Caminhos", "O Arquiteto dos Caminhos", "{name} não encontrou uma resposta perfeita, mas construiu um caminho que suporta novas perguntas."],
+    coragem: ["A Primeira a Atravessar", "O Primeiro a Atravessar", "{name} abriu uma passagem que ninguém acreditava existir e deixou marcas para quem vier depois."],
+    recursos: ["A Construtora do Amanhã", "O Construtor do Amanhã", "{name} preservou o necessário para transformar decisões em algo que continuará depois da jornada."],
+    reputacao: ["A Voz que Foi Ouvida", "A Voz que Foi Ouvida", "As pessoas podem discordar, mas aprenderam a confiar na forma como {name} decide."],
+    pistas: ["A Leitora dos Prismas", "O Leitor dos Prismas", "As pistas reunidas por {name} revelaram que o prisma não previa destinos: mostrava consequências possíveis."],
+    relacoes: ["A Tecelã de Alianças", "O Tecelão de Alianças", "Nenhum caminho foi percorrido sozinho; as relações de {name} mudaram o destino mais do que qualquer número."]
   };
 
   const proceduralActors = [
@@ -193,23 +193,25 @@
   }
 
   function fill(text, context = {}) {
-    return String(text || "").replaceAll("{place}", locations[context.location]?.name || "este lugar").replaceAll("{name}", context.name || "Lia");
+    const name = context.name || "Lia";
+    return String(text || "").replaceAll("{place}", locations[context.location]?.name || "este lugar").replaceAll("{name}", name).replaceAll("Lia", name);
   }
 
   function dominantStat(stats = {}) {
     return Object.entries(stats).filter(([key]) => endingTones[key]).sort((a, b) => Number(b[1]) - Number(a[1]))[0]?.[0] || "sabedoria";
   }
 
-  function buildEnding(routeId, stats = {}, flags = {}) {
+  function buildEnding(routeId, stats = {}, flags = {}, characterName = "Lia") {
     const dominant = dominantStat(stats);
-    const [title, base] = endingTones[dominant];
+    const [femaleTitle, maleTitle, base] = endingTones[dominant];
+    const title = characterName === "Caio" ? maleTitle : femaleTitle;
     const route = routes.find((item) => item.id === routeId) || routes[0];
     const shadow = Number(stats.segredo || 0) > 2
       ? " Os segredos preservaram algumas escolhas, mas deixaram perguntas nas pessoas que ficaram para trás."
       : Number(stats.relacoes || 0) < -2
         ? " O destino foi alcançado, embora o caminho tenha cobrado relações difíceis de recuperar."
         : " O resultado não apagou os erros; transformou cada um deles em parte da história.";
-    return { title, text: `${base} Ao seguir o propósito “${route.name}”, suas escolhas criaram um desfecho que nenhum número sozinho poderia prever.${shadow}`, dominant, route };
+    return { title, text: `${fill(base, { name: characterName })} Ao seguir o propósito “${route.name}”, suas escolhas criaram um desfecho que nenhum número sozinho poderia prever.${shadow}`, dominant, route };
   }
 
   window.PRISMA_STORY_ENGINE = { locations, routes, modifiers, eventsFor, fill, buildEnding };

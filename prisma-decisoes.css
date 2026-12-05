@@ -17,12 +17,17 @@
 .prisma-eyebrow,.prisma-number-copy>span { color:#67e8f9; font-size:.76rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase; }
 .prisma-intro h1,.prisma-lab-copy h1,.prisma-number-copy h1 { margin:9px 0 7px; font-size:clamp(2rem,6vw,4.3rem); line-height:.95; }
 .prisma-intro p,.prisma-lab-copy p,.prisma-number-copy p { margin:0; color:#b7c7de; font-size:clamp(.95rem,2vw,1.08rem); }
-.prisma-character-grid { position:relative; z-index:2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; width:min(900px,100%); margin:10px auto 0; }
-.prisma-character { display:grid; gap:10px; place-items:center; min-width:0; padding:18px 12px; border:1px solid rgba(255,255,255,.12); border-radius:22px; color:#eaf5ff; background:rgba(15,25,50,.78); cursor:pointer; transition:.2s ease; }
+.prisma-character-families { position:relative; z-index:2; display:grid; gap:28px; width:min(1120px,100%); margin:8px auto; }
+.prisma-character-family { display:grid; gap:13px; padding:18px; border:1px solid rgba(255,255,255,.1); border-radius:25px; background:rgba(7,15,32,.48); }
+.prisma-character-family>header { display:grid; gap:2px; text-align:center; }.prisma-character-family>header span { color:#67e8f9; font-size:.68rem; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }.prisma-character-family>header h2 { margin:0; font-size:1.5rem; }.prisma-character-family>header small { color:#91a5c3; }
+.prisma-character-grid { position:relative; z-index:2; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; width:100%; }
+.prisma-character { display:grid; grid-template-rows:260px auto auto auto; gap:10px; place-items:center; min-width:0; padding:0 12px 16px; overflow:hidden; border:1px solid rgba(255,255,255,.12); border-radius:22px; color:#eaf5ff; background:rgba(15,25,50,.78); cursor:pointer; transition:.2s ease; }
 .prisma-character:hover,.prisma-character.is-selected { transform:translateY(-5px); border-color:var(--character); box-shadow:0 0 0 3px color-mix(in srgb,var(--character) 25%,transparent),0 18px 42px rgba(0,0,0,.3); }
 .prisma-character strong { font-size:1rem; }
 .prisma-character small { min-height:34px; color:#aebed6; line-height:1.35; }
-.prisma-character-portrait { position:relative; display:block; width:120px; height:150px; overflow:hidden; border-radius:60px 60px 28px 28px; background:linear-gradient(#9bd8ff,#dff5ff 60%,var(--character) 61%); }
+.prisma-character-portrait { position:relative; display:block; width:calc(100% + 24px); height:260px; overflow:hidden; border-bottom:3px solid var(--character); background:linear-gradient(145deg,#17233c,#080d1b); }
+.prisma-character-portrait img { width:100%; height:100%; object-fit:cover; object-position:center 20%; transition:transform .3s ease; }.prisma-character:hover .prisma-character-portrait img,.prisma-character.is-selected .prisma-character-portrait img { transform:scale(1.035); }
+.prisma-character-attributes { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; }.prisma-character-attributes em { padding:4px 7px; border-radius:999px; color:#dffcff; background:color-mix(in srgb,var(--character) 25%,#17233a); font-size:.65rem; font-style:normal; font-weight:800; }
 .prisma-character-portrait .face { position:absolute; z-index:3; top:35px; left:32px; width:58px; height:70px; border-radius:48% 48% 44% 44%; background:#d9956c; box-shadow:inset -8px -4px rgba(120,60,42,.08); }
 .prisma-character-portrait .hair { position:absolute; z-index:4; top:17px; left:24px; width:74px; height:55px; border-radius:52% 52% 35% 35%; background:#301e25; }
 .prisma-character-portrait.hair-curly .hair { box-shadow:-11px 10px #301e25,11px 9px #301e25,-13px 27px #301e25,13px 27px #301e25; }
@@ -136,7 +141,7 @@
   .prisma-game,.prisma-screen { min-height:100dvh; border-radius:0; }
   .prisma-screen { padding:14px 12px 24px; gap:16px; }
   .prisma-topbar { grid-template-columns:auto 1fr auto; }.prisma-topbar button { padding:9px 10px; font-size:.76rem; }.prisma-topbar>div small { display:none; }
-  .prisma-character-grid { grid-template-columns:1fr; }.prisma-character { grid-template-columns:90px 1fr; text-align:left; }.prisma-character-portrait { grid-row:span 2; width:82px; height:105px; transform:scale(.8); margin:-12px; }.prisma-character small { min-height:0; }
+  .prisma-character-family { padding:12px; }.prisma-character-grid { grid-template-columns:1fr; }.prisma-character { grid-template:190px auto auto auto/1fr; text-align:center; }.prisma-character-portrait { width:calc(100% + 24px); height:190px; }.prisma-character small { min-height:0; }
   .prisma-light-stage { min-height:500px; }.prisma-wall { inset:0 0 55%; }.prisma-crystals { inset:auto 2% 10% 2%; gap:2%; }.crystal-shape { width:76px; height:100px; }.prisma-crystal strong { font-size:.68rem; }.prisma-crystal small { display:none; }
   .prisma-projection b { min-width:38px; height:38px; font-size:.95rem; }.prisma-number-grid { grid-template-columns:repeat(2,1fr); }
   .prisma-answer-grid { grid-template-columns:1fr; }.prisma-answer-grid button { min-height:68px; }.prisma-scorebar { border-radius:18px; font-size:.76rem; }

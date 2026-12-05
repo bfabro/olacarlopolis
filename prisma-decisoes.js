@@ -7,9 +7,12 @@
   const SCENES = ["cidade", "floresta", "montanha", "oceano", "deserto", "espaco", "biblioteca", "estrada"];
 
   const characters = [
-    { id: "intuicao", name: "Lia", title: "A Intuitiva", trait: "Percebe sinais antes de decidir", color: "#8b5cf6", hair: "curly", outfit: "violet" },
-    { id: "analise", name: "Lia", title: "A Analítica", trait: "Compara caminhos e consequências", color: "#0ea5e9", hair: "short", outfit: "blue" },
-    { id: "coragem", name: "Lia", title: "A Corajosa", trait: "Avança mesmo quando há incerteza", color: "#f97316", hair: "long", outfit: "orange" }
+    { id: "caio-estrategista", family: "caio", name: "Caio", title: "O Estrategista", trait: "Planeja consequências antes de agir", color: "#14b8a6", image: "images/jogos/prisma-personagens/caio-estrategista.png", storyProfile: "analise", boosts: { sabedoria: 3, recursos: 1, pistas: 1 }, attributes: ["Analítico", "Paciente", "Planejador"] },
+    { id: "caio-protetor", family: "caio", name: "Caio", title: "O Protetor", trait: "Enfrenta riscos para preservar outras pessoas", color: "#f97316", image: "images/jogos/prisma-personagens/caio-protetor.png", storyProfile: "coragem", boosts: { coragem: 2, empatia: 2, reputacao: 1 }, attributes: ["Leal", "Corajoso", "Protetor"] },
+    { id: "caio-inventor", family: "caio", name: "Caio", title: "O Inventor", trait: "Transforma obstáculos em possibilidades inesperadas", color: "#a855f7", image: "images/jogos/prisma-personagens/caio-inventor.png", storyProfile: "intuicao", boosts: { recursos: 2, pistas: 2, intuicao: 1 }, attributes: ["Criativo", "Curioso", "Improvisador"] },
+    { id: "lia-mediadora", family: "lia", name: "Lia", title: "A Mediadora", trait: "Constrói acordos quando todos parecem divididos", color: "#e11d48", image: "images/jogos/prisma-personagens/lia-mediadora.png", storyProfile: "intuicao", boosts: { empatia: 3, relacoes: 2, reputacao: 1 }, attributes: ["Empática", "Persuasiva", "Diplomática"] },
+    { id: "lia-exploradora", family: "lia", name: "Lia", title: "A Exploradora", trait: "Segue sinais e encontra caminhos que ninguém percebeu", color: "#65a30d", image: "images/jogos/prisma-personagens/lia-exploradora.png", storyProfile: "coragem", boosts: { coragem: 2, intuicao: 2, energia: 1 }, attributes: ["Intuitiva", "Aventureira", "Observadora"] },
+    { id: "lia-investigadora", family: "lia", name: "Lia", title: "A Investigadora", trait: "Procura evidências antes de aceitar uma versão", color: "#2563eb", image: "images/jogos/prisma-personagens/lia-investigadora.png", storyProfile: "analise", boosts: { pistas: 3, sabedoria: 2, segredo: 1 }, attributes: ["Perceptiva", "Persistente", "Analítica"] }
   ];
 
   const prisms = [
@@ -157,18 +160,20 @@
 
   function characterFace(character, selected = false) {
     return `<button class="prisma-character ${selected ? "is-selected" : ""}" type="button" data-character="${character.id}" style="--character:${character.color}">
-      <span class="prisma-character-portrait hair-${character.hair} outfit-${character.outfit}">
-        <i class="hair"></i><i class="ear left"></i><i class="ear right"></i><i class="face"><b class="eye left"></b><b class="eye right"></b><b class="nose"></b><b class="mouth"></b></i><i class="neck"></i><i class="outfit"></i>
-      </span>
+      <span class="prisma-character-portrait"><img src="${character.image}" alt="${safe(character.name)} como ${safe(character.title)}" loading="lazy"></span>
       <strong>${character.name} · ${character.title}</strong><small>${character.trait}</small>
+      <span class="prisma-character-attributes">${character.attributes.map((attribute) => `<em>${attribute}</em>`).join("")}</span>
     </button>`;
   }
 
   function renderCharacterPhase() {
     root.innerHTML = `<section class="prisma-screen prisma-character-screen">
       <header class="prisma-topbar"><button type="button" data-back-games><i class="fa-solid fa-arrow-left"></i> Jogos</button><div><span>Prisma das Decisões</span><small>Fase 1 · Quem toma a decisão?</small></div><button type="button" data-ranking><i class="fa-solid fa-trophy"></i> Ranking</button></header>
-      <div class="prisma-intro"><span class="prisma-eyebrow">A mesma pessoa. Três maneiras de escolher.</span><h1>Escolha sua característica</h1><p>O rosto é o mesmo, mas a forma de observar riscos e consequências muda.</p></div>
-      <div class="prisma-character-grid">${characters.map((character) => characterFace(character, state.character?.id === character.id)).join("")}</div>
+      <div class="prisma-intro"><span class="prisma-eyebrow">Dois personagens. Três destinos para cada um.</span><h1>Quem você quer se tornar?</h1><p>Escolha Caio ou Lia e uma das três características iniciais. Aparência, atributos, problemas e consequências mudarão com o perfil.</p></div>
+      <div class="prisma-character-families">${["caio", "lia"].map((family) => {
+        const options = characters.filter((character) => character.family === family);
+        return `<section class="prisma-character-family"><header><span>${family === "caio" ? "Personagem 1" : "Personagem 2"}</span><h2>${options[0].name}</h2><small>Escolha uma das 3 versões para começar</small></header><div class="prisma-character-grid">${options.map((character) => characterFace(character, state.character?.id === character.id)).join("")}</div></section>`;
+      }).join("")}</div>
       <button class="prisma-primary" type="button" data-continue-character ${state.character ? "" : "disabled"}>Entrar na sala dos prismas <i class="fa-solid fa-arrow-right"></i></button>
     </section>`;
     bindCommon();
@@ -284,7 +289,7 @@
     state.chosenNumber = number;
     const storyRoutes = window.PRISMA_STORY_ENGINE?.routes || [];
     const route = storyRoutes[Math.floor((number - 1) / 25)] || storyRoutes[0];
-    root.insertAdjacentHTML("beforeend", `<div class="prisma-modal" data-decision-modal><section><span class="prisma-modal-icon"><i class="fa-solid fa-diamond"></i></span><h2>Essa vai ser sua decisão?</h2><strong>Número ${number} · ${safe(route?.name || "Destino desconhecido")}</strong><p>Está preparado para as consequências dela? Não haverá uma resposta perfeita: cada escolha mudará Lia e o mundo ao redor.</p><div><button type="button" class="prisma-secondary" data-decision-no>Não, escolher outro número</button><button type="button" class="prisma-primary" data-decision-yes>Sim, eu assumo</button></div></section></div>`);
+    root.insertAdjacentHTML("beforeend", `<div class="prisma-modal" data-decision-modal><section><span class="prisma-modal-icon"><i class="fa-solid fa-diamond"></i></span><h2>Essa vai ser sua decisão?</h2><strong>Número ${number} · ${safe(route?.name || "Destino desconhecido")}</strong><p>Está preparado para as consequências dela? Não haverá uma resposta perfeita: cada escolha mudará ${safe(state.character?.name || "o personagem")} e o mundo ao redor.</p><div><button type="button" class="prisma-secondary" data-decision-no>Não, escolher outro número</button><button type="button" class="prisma-primary" data-decision-yes>Sim, eu assumo</button></div></section></div>`);
     root.querySelector("[data-decision-no]")?.addEventListener("click", () => root.querySelector("[data-decision-modal]")?.remove());
     root.querySelector("[data-decision-yes]")?.addEventListener("click", renderNameGate);
   }
@@ -312,12 +317,7 @@
 
   function initializeStoryStats() {
     state.storyStats = { coragem: 0, sabedoria: 0, empatia: 0, recursos: 2, reputacao: 0, pistas: 0, relacoes: 0, energia: 3, segredo: 0 };
-    const characterBoosts = {
-      intuicao: { empatia: 2, pistas: 1, sabedoria: 1 },
-      analise: { sabedoria: 2, recursos: 1, pistas: 1 },
-      coragem: { coragem: 3, reputacao: 1, energia: 1 }
-    };
-    applyStoryEffects(characterBoosts[state.character?.id] || {});
+    applyStoryEffects(state.character?.boosts || {});
     state.chapter = 1;
     state.chapterDecisions = 0;
     state.totalDecisions = 0;
@@ -348,8 +348,8 @@
     const routes = engine.routes || [];
     root.innerHTML = `<section class="prisma-screen prisma-story-map-screen">
       <header class="prisma-topbar"><button type="button" data-back-games><i class="fa-solid fa-arrow-left"></i> Jogos</button><div><span>Mapa das Consequências</span><small>Capítulo ${state.chapter} · ${state.playerName}</small></div><button type="button" data-ranking><i class="fa-solid fa-trophy"></i> Ranking</button></header>
-      <div class="prisma-story-heading"><span>${initial ? "O primeiro destino" : "Um novo capítulo"}</span><h1>Onde Lia quer chegar?</h1><p>O número ${state.chosenNumber} sugere um caminho, mas a decisão continua sendo sua. Cada rota possui centenas de combinações de encontros.</p></div>
-      <div class="prisma-route-map">${routes.map((route, index) => `<button type="button" data-story-route="${route.id}" class="${index === suggestedIndex ? "is-suggested" : ""}" style="--route:${route.color}"><i class="fa-solid ${engine.locations[route.start]?.icon || "fa-location-dot"}"></i><span><strong>${safe(route.name)}</strong><small>${safe(route.description)}</small></span>${index === suggestedIndex ? `<em>Chamado pelo prisma</em>` : ""}</button>`).join("")}</div>
+      <div class="prisma-story-heading"><span>${initial ? "O primeiro destino" : "Um novo capítulo"}</span><h1>Onde ${safe(state.character?.name || "seu personagem")} quer chegar?</h1><p>O número ${state.chosenNumber} sugere um caminho, mas a decisão continua sendo sua. Cada rota possui centenas de combinações de encontros.</p></div>
+      <div class="prisma-route-map">${routes.map((route, index) => `<button type="button" data-story-route="${route.id}" class="${index === suggestedIndex ? "is-suggested" : ""}" style="--route:${route.color}"><i class="fa-solid ${engine.locations[route.start]?.icon || "fa-location-dot"}"></i><span><strong>${safe(route.name)}</strong><small>${safe(engine.fill(route.description, { name: state.character?.name }))}</small></span>${index === suggestedIndex ? `<em>Chamado pelo prisma</em>` : ""}</button>`).join("")}</div>
       <div class="prisma-map-legend"><i class="fa-solid fa-route"></i><span>Você poderá mudar de lugar durante a história. O mapa se transforma após cada decisão.</span></div>
     </section>`;
     bindCommon();
@@ -364,7 +364,7 @@
 
   function nextStoryCard() {
     const engine = storyEngine();
-    const events = engine.eventsFor(state.character?.id) || [];
+    const events = engine.eventsFor(state.character?.storyProfile || state.character?.id) || [];
     if (!events.length) return null;
     if (state.usedEventIds.size >= Math.max(1, events.length - 1)) state.usedEventIds = new Set();
     const seed = state.chosenNumber * 17 + state.prism.facets * 11 + state.totalDecisions * 7 + state.chapter * 13;
@@ -466,7 +466,7 @@
   }
 
   function renderStoryEnding() {
-    const ending = storyEngine().buildEnding(state.route?.id, state.storyStats, state.journeyFlags);
+    const ending = storyEngine().buildEnding(state.route?.id, state.storyStats, state.journeyFlags, state.character?.name);
     const dominantLabel = storyStatLabel(ending.dominant);
     root.innerHTML = `<section class="prisma-screen prisma-ending-screen scene-${storySceneClass()}" style="--block:${ending.route?.color || "#67e8f9"}">
       <header class="prisma-topbar"><button type="button" data-back-games><i class="fa-solid fa-arrow-left"></i> Jogos</button><div><span>Desfecho do capítulo ${state.chapter}</span><small>${state.totalDecisions} decisões registradas</small></div><button type="button" data-ranking><i class="fa-solid fa-trophy"></i> Ranking</button></header>
@@ -489,13 +489,15 @@
       eventId: state.currentStory.id, title: state.currentStory.title, choice: choice.label,
       outcome: choice.outcome, effects: choice.effects || {}, from: previousLocation, to: state.location,
       routeId: state.route?.id || "", chapter: state.chapter, decisionNumber: state.totalDecisions,
-      number: state.chosenNumber, prismId: state.prism.id, characterId: state.character.id, decidedAt: now
+      number: state.chosenNumber, prismId: state.prism.id, characterId: state.character.id,
+      characterName: state.character.name, characterProfile: state.character.title, decidedAt: now
     });
     const session = database.ref(`${GAME_PATH}/sessions/${id}/${state.sessionId}`).update({
       playerName: state.playerName, storyScore: state.storyScore, stats: state.storyStats,
       totalDecisions: state.totalDecisions, chapter: state.chapter, routeId: state.route?.id || "",
       location: state.location, number: state.chosenNumber, prismId: state.prism.id,
-      characterId: state.character.id, startedAt: state.startedAt, updatedAt: now
+      characterId: state.character.id, characterName: state.character.name,
+      characterProfile: state.character.title, startedAt: state.startedAt, updatedAt: now
     });
     const ranking = database.ref(`${GAME_PATH}/ranking/${id}`).transaction((current) => {
       const previous = current || {};
@@ -509,6 +511,7 @@
         sessions: previous.lastSessionId === state.sessionId ? Math.max(1, Number(previous.sessions || 1)) : Number(previous.sessions || 0) + 1,
         lastSessionId: state.sessionId,
         chosenNumber: state.chosenNumber, prismId: state.prism.id, characterId: state.character.id,
+        characterName: state.character.name, characterProfile: state.character.title,
         routeId: state.route?.id || "", updatedAt: now
       };
     });

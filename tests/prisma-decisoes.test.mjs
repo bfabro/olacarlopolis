@@ -18,15 +18,18 @@ const storyContext = { window: {} };
 vm.runInNewContext(storySource, storyContext);
 const story = storyContext.window.PRISMA_STORY_ENGINE;
 
-test("personagens preservam o mesmo rosto com caracteristicas diferentes", () => {
-  assert.equal(core.characters.length, 3);
-  assert.equal(new Set(core.characters.map((item) => item.name)).size, 1);
-  assert.equal(new Set(core.characters.map((item) => item.id)).size, 3);
-  assert.equal(new Set(core.characters.map((item) => item.trait)).size, 3);
+test("cada personagem oferece tres perfis com caracteristicas diferentes", () => {
+  assert.equal(core.characters.length, 6);
+  assert.deepEqual(Array.from(core.characters.filter((item) => item.family === "caio"), (item) => item.name), ["Caio", "Caio", "Caio"]);
+  assert.deepEqual(Array.from(core.characters.filter((item) => item.family === "lia"), (item) => item.name), ["Lia", "Lia", "Lia"]);
+  assert.equal(new Set(core.characters.map((item) => item.id)).size, 6);
+  assert.equal(new Set(core.characters.map((item) => item.trait)).size, 6);
+  assert.ok(core.characters.every((item) => item.image && item.attributes.length === 3 && item.boosts));
   assert.match(css, /prisma-character-portrait/);
-  assert.match(css, /hair-curly/);
-  assert.match(css, /hair-short/);
-  assert.match(css, /hair-long/);
+  assert.match(css, /prisma-character-families/);
+  assert.match(source, /Escolha uma das 3 versões para começar/);
+  assert.match(source, /images\/jogos\/prisma-personagens\/caio-estrategista\.png/);
+  assert.match(source, /images\/jogos\/prisma-personagens\/lia-investigadora\.png/);
 });
 
 test("tres prismas usam quantidade de lados para gerar possibilidades", () => {
@@ -91,8 +94,8 @@ test("admin master ativa ou pausa o jogo", () => {
 test("jogo aparece no hub e e carregado sob demanda", () => {
   assert.match(site, /Prisma das Decisões/);
   assert.match(site, /carregarPrismaDecisoes/);
-  assert.match(site, /prisma-historias\.js\?v=1/);
-  assert.match(site, /prisma-decisoes\.js\?v=2/);
-  assert.match(site, /prisma-decisoes\.css\?v=2/);
+  assert.match(site, /prisma-historias\.js\?v=2/);
+  assert.match(site, /prisma-decisoes\.js\?v=3/);
+  assert.match(site, /prisma-decisoes\.css\?v=3/);
   assert.match(site, /config\.ativo === false/);
 });
