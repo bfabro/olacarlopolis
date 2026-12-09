@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 964,
-  label: "v964",
+  numero: 965,
+  label: "v965",
   data: "2026-12-09",
-  nota: "Categorias completas no cadastro de clientes, incluindo os cadastros básicos, e total de categorias na visão geral."
+  nota: "Visão geral agora apresenta os totais de categorias e de cadastros básicos."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -3557,6 +3557,7 @@ function renderStats() {
   if ($("statServicos")) $("statServicos").textContent = String(clientTypeCounts.servico);
   if ($("statInstitucionais")) $("statInstitucionais").textContent = String(clientTypeCounts.institucional);
   if ($("statCategorias")) $("statCategorias").textContent = String(state.categorias.filter((category) => category.status !== "inativo").length);
+  if ($("statCadastrosBasicos")) $("statCadastrosBasicos").textContent = String(state.cadastrosBasicos.length);
   $("statUsuarios").textContent = String(state.usuarios.filter((user) => !isFuelTechnicalUser(user)).length);
   $("statAtivos").textContent = String(state.clientes.filter((c) => c.status === "ativo").length);
   $("statPendentes").textContent = String(state.clientes.filter((c) => c.status === "pendente").length);
