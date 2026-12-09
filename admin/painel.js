@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 963,
-  label: "v963",
-  data: "2026-12-05",
-  nota: "Prisma das Decisões agora possui mapa aberto, livre-arbítrio e consequências imediatas ou futuras."
+  numero: 964,
+  label: "v964",
+  data: "2026-12-09",
+  nota: "Categorias completas no cadastro de clientes, incluindo os cadastros básicos, e total de categorias na visão geral."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -3389,6 +3389,15 @@ async function loadAllData(onProgress = null) {
     const title = String(client.categoria || "").trim();
     if (title) mergeCategoryIntoMap(fromClients, { id: slugify(title), nome: title, origem: "clientes" });
   });
+  state.cadastrosBasicos.forEach((item) => {
+    const title = String(item.categoria || "").trim();
+    if (title) mergeCategoryIntoMap(fromClients, {
+      id: slugify(title),
+      nome: title,
+      origem: "cadastros-basicos",
+      tipoCliente: item.tipoCliente || ""
+    });
+  });
   categoriasBase.forEach((cat) => mergeCategoryIntoMap(fromClients, cat));
   state.categorias.forEach((cat) => mergeCategoryIntoMap(fromClients, cat));
   state.categorias = Array.from(fromClients.values());
@@ -3547,6 +3556,7 @@ function renderStats() {
   if ($("statComercios")) $("statComercios").textContent = String(clientTypeCounts.comercio);
   if ($("statServicos")) $("statServicos").textContent = String(clientTypeCounts.servico);
   if ($("statInstitucionais")) $("statInstitucionais").textContent = String(clientTypeCounts.institucional);
+  if ($("statCategorias")) $("statCategorias").textContent = String(state.categorias.filter((category) => category.status !== "inativo").length);
   $("statUsuarios").textContent = String(state.usuarios.filter((user) => !isFuelTechnicalUser(user)).length);
   $("statAtivos").textContent = String(state.clientes.filter((c) => c.status === "ativo").length);
   $("statPendentes").textContent = String(state.clientes.filter((c) => c.status === "pendente").length);
@@ -13833,7 +13843,21 @@ async function saveBasicListingAdmin(event) {
     });
     await registrarLogAuditoria("update", "Cadastros básicos", `Cadastro básico atualizado: ${payload.nome}`, `cadastrosBasicos/${id}`);
     state.cadastrosBasicos.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
+    const categoryId = slugify(payload.categoria);
+    if (categoryId && !state.categorias.some((category) => category.id === categoryId)) {
+      state.categorias.push(normalizeCategory({
+        id: categoryId,
+        nome: payload.categoria,
+        origem: "cadastros-basicos",
+        tipoCliente: payload.tipoCliente
+      }));
+      sortCategoriesInState();
+    }
     state.basicListingsSearch.annotationsReady = false;
+    renderStats();
+    renderCategoriesList();
+    fillClientCategorySelect();
+    fillCategoryParentSelect();
     renderBasicListingsAdmin();
     resetBasicListingAdminForm();
     showToast(clienteVinculadoId ? "Cadastro vinculado ao cliente completo." : (mesclarComId ? "Cadastros unidos com sucesso." : "Cadastro básico atualizado."));
