@@ -3373,6 +3373,7 @@ async function loadAllData(onProgress = null) {
       return false;
     });
   }
+  const categoriasBase = await loadScriptCategoriesForPanel();
 
   state.notasFalecimento = [];
   if (notasFalecimentoSnap.exists()) {
@@ -3388,6 +3389,7 @@ async function loadAllData(onProgress = null) {
     const title = String(client.categoria || "").trim();
     if (title) mergeCategoryIntoMap(fromClients, { id: slugify(title), nome: title, origem: "clientes" });
   });
+  categoriasBase.forEach((cat) => mergeCategoryIntoMap(fromClients, cat));
   state.categorias.forEach((cat) => mergeCategoryIntoMap(fromClients, cat));
   state.categorias = Array.from(fromClients.values());
   sortCategoriesInState();
