@@ -108,8 +108,8 @@ async function abrirPrismaDecisoes() {
 async function abrirLoteriasSobDemanda(slug = "") {
   try {
     await Promise.all([
-      carregarEstiloSite("loterias.css?v=10", "loterias-css"),
-      carregarScriptSite("loterias.js?v=13", "loterias-js")
+      carregarEstiloSite("loterias.css?v=13", "loterias-css"),
+      carregarScriptSite("loterias.js?v=15", "loterias-js")
     ]);
     window.mostrarLoterias?.(slug);
   } catch (error) {

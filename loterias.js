@@ -1,4 +1,4 @@
-// Loterias publicas - v13
+// Loterias publicas - v15
 (() => {
   "use strict";
 
@@ -297,7 +297,7 @@
   function balls(values, slug, label = "Dezenas sorteadas", kind = "numero") {
     const list = Array.isArray(values) ? values.filter((value) => value !== null && value !== undefined && String(value).trim()) : [];
     if (!list.length) return `<p class="lottery-no-numbers">Dezenas não informadas.</p>`;
-    return `<div class="lottery-balls ${slug === "federal" ? "is-federal" : ""}" aria-label="${esc(label)}">${list.map((value, index) => `<span class="lottery-ball ${kind === "trevo" ? "is-trevo" : ""}" aria-label="${kind === "trevo" ? "Trevo" : "Número"} ${index + 1}: ${esc(value)}">${esc(value)}</span>`).join("")}</div>`;
+    return `<div class="lottery-balls ${slug === "federal" ? "is-federal" : ""}" aria-label="${esc(label)}">${list.map((value, index) => `<button type="button" class="lottery-ball ${kind === "trevo" ? "is-trevo" : ""}" data-lottery-result-number aria-pressed="false" aria-label="Marcar ${kind === "trevo" ? "trevo" : "número"} ${index + 1}: ${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
   }
 
   function betPricesMarkup(slug) {
@@ -350,6 +350,7 @@
   }
 
   function bindCardEvents(root) {
+    bindSelectableResultNumbers(root);
     root.querySelectorAll("[data-lottery-history]").forEach((button) => button.addEventListener("click", () => {
       trackLotteryAction("historico", button.dataset.lotteryHistory);
       openHistory(button.dataset.lotteryHistory, button);
@@ -364,6 +365,14 @@
     root.querySelectorAll("[data-lottery-retry]").forEach((button) => button.addEventListener("click", () => {
       trackLotteryAction("tentar_novamente");
       loadResults(true);
+    }));
+  }
+
+  function bindSelectableResultNumbers(root) {
+    root.querySelectorAll("[data-lottery-result-number]").forEach((button) => button.addEventListener("click", () => {
+      const marked = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(marked));
+      button.classList.toggle("is-marked", marked);
     }));
   }
 
@@ -421,6 +430,28 @@
     const trevos = Array.isArray(data.trevosSorteados) ? data.trevosSorteados : [];
     const line = (values, extraClass = "") => `<div class="lottery-history-numbers ${slug === "federal" ? "is-federal" : ""} ${extraClass}">${values.map((value) => `<button type="button" data-lottery-history-number aria-pressed="false" aria-label="Marcar número ${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
     return `${line(main)}${second.length ? `<small>Segundo sorteio</small>${line(second, "is-second")}` : ""}${trevos.length ? `<small>Trevos</small>${line(trevos, "is-trevo")}` : ""}`;
+  }
+
+  function historyPrizeMarkup(data) {
+    const rows = (Array.isArray(data.listaRateioPremio) ? data.listaRateioPremio : [])
+      .slice()
+      .sort((a, b) => number(a.faixa) - number(b.faixa));
+    const main = rows[0];
+    const winners = number(main?.numeroDeGanhadores);
+    const prizePerWinner = number(main?.valorPremio);
+    const accumulated = number(data.valorAcumuladoProximoConcurso);
+    const range = String(main?.descricaoFaixa || "Faixa principal").trim();
+    if (winners > 0 && prizePerWinner > 0) {
+      return `<div class="lottery-history-prize"><span><i class="fa-solid fa-trophy"></i> ${esc(range)}</span><strong>${esc(money(prizePerWinner))}</strong><small>${winners.toLocaleString("pt-BR")} ${winners === 1 ? "ganhador" : "ganhadores"} • valor por ganhador</small></div>`;
+    }
+    if (data.acumulado || (main && winners === 0)) {
+      return `<div class="lottery-history-prize is-accumulated"><span><i class="fa-solid fa-arrow-trend-up"></i> ${esc(range)}</span><strong>${accumulated > 0 ? `${esc(money(accumulated))} acumulados` : "Acumulou"}</strong><small>Faixa principal sem ganhador neste concurso</small></div>`;
+    }
+    const totalMainPrize = number(data.valorTotalPremioFaixaUm);
+    if (totalMainPrize > 0) {
+      return `<div class="lottery-history-prize"><span><i class="fa-solid fa-trophy"></i> Prêmio principal</span><strong>${esc(money(totalMainPrize))}</strong><small>Valor informado para a faixa principal</small></div>`;
+    }
+    return `<div class="lottery-history-prize is-unavailable"><span><i class="fa-solid fa-circle-info"></i> Prêmio principal</span><strong>Valor não informado</strong></div>`;
   }
 
   function checkerNumberLabel(value, rule) {
@@ -515,7 +546,7 @@
 
   function historyListMarkup(items, slug) {
     if (!items.length) return `<div class="lottery-history-empty"><i class="fa-solid fa-calendar-xmark"></i><p>Nenhum sorteio foi encontrado nos últimos 30 dias.</p></div>`;
-    return `<div class="lottery-history-summary"><strong>${items.length}</strong><span>${items.length === 1 ? "sorteio encontrado" : "sorteios encontrados"} nos últimos 30 dias</span></div><p class="lottery-history-click-hint"><i class="fa-solid fa-hand-pointer"></i> Toque nos números dos concursos para marcá-los durante a conferência.</p>${checkerMarkup(slug)}<div class="lottery-history-list">${items.map((data, index) => `<article class="lottery-history-item ${index === 0 ? "is-latest" : ""}"><div class="lottery-history-meta"><div><span>${index === 0 ? "Mais recente" : "Concurso"}</span><strong>${esc(data.numero)}</strong></div><time>${esc(dateFull(data.dataApuracao))}</time></div>${historyNumbersMarkup(data, slug)}${String(data.nomeTimeCoracaoMesSorte || "").replace(/\0/g, "").trim() ? `<p><i class="fa-solid fa-star"></i> ${esc(String(data.nomeTimeCoracaoMesSorte).replace(/\0/g, "").trim())}</p>` : ""}</article>`).join("")}</div>`;
+    return `<div class="lottery-history-summary"><strong>${items.length}</strong><span>${items.length === 1 ? "sorteio encontrado" : "sorteios encontrados"} nos últimos 30 dias</span></div><p class="lottery-history-click-hint"><i class="fa-solid fa-hand-pointer"></i> Toque nos números dos concursos para marcá-los durante a conferência.</p>${checkerMarkup(slug)}<div class="lottery-history-list">${items.map((data, index) => `<article class="lottery-history-item ${index === 0 ? "is-latest" : ""}"><div class="lottery-history-meta"><div><span>${index === 0 ? "Mais recente" : "Concurso"}</span><strong>${esc(data.numero)}</strong></div><time>${esc(dateFull(data.dataApuracao))}</time></div>${historyNumbersMarkup(data, slug)}${String(data.nomeTimeCoracaoMesSorte || "").replace(/\0/g, "").trim() ? `<p><i class="fa-solid fa-star"></i> ${esc(String(data.nomeTimeCoracaoMesSorte).replace(/\0/g, "").trim())}</p>` : ""}${historyPrizeMarkup(data)}</article>`).join("")}</div>`;
   }
 
   function bindHistoryInteractions(body, items, slug) {
@@ -610,6 +641,7 @@
     modal.innerHTML = `<section class="lottery-dialog lottery-history-dialog lottery-${slug}" role="dialog" aria-modal="true" aria-labelledby="lotteryHistoryTitle" tabindex="-1"><header><div><span>${esc(config.nome)}</span><h2 id="lotteryHistoryTitle">Histórico de sorteios</h2><p>Resultados realizados nos últimos 30 dias</p></div><button type="button" data-lottery-modal-close aria-label="Fechar histórico"><i class="fa-solid fa-xmark"></i></button></header><div class="lottery-dialog-body"><div class="lottery-history-loading"><i class="fa-solid fa-spinner fa-spin"></i><strong>Carregando histórico...</strong><span>Consultando os concursos anteriores na Caixa.</span></div></div></section>`;
     document.body.appendChild(modal);
     document.body.classList.add("lottery-modal-open");
+    bindSelectableResultNumbers(modal);
     modal.querySelector("[data-lottery-modal-close]")?.focus();
     modal.querySelector("[data-lottery-modal-close]")?.addEventListener("click", () => closeDetails());
     modal.addEventListener("click", (event) => { if (event.target === modal) closeDetails(); });
@@ -727,7 +759,7 @@
   function pageMarkup() {
     return `<main class="lottery-page">
       <div class="page-header lottery-page-header"><h2><i class="fa-solid fa-clover"></i> Resultados das Loterias</h2><i id="lotteryShare" class="fa-solid fa-share-nodes share-btn" role="button" tabindex="0" aria-label="Compartilhar resultados das loterias"></i></div>
-      <section class="lottery-intro"><span class="lottery-intro-icon"><i class="fa-solid fa-clover"></i></span><div class="lottery-intro-copy"><span class="lottery-kicker">Informação oficial</span><p>Confira os últimos resultados e os prêmios estimados das Loterias CAIXA.</p></div><div id="lotteryStatus" class="lottery-status" aria-live="polite"><span><i class="fa-solid fa-spinner fa-spin"></i> Atualizando resultados...</span></div></section>
+      <section class="lottery-intro"><span class="lottery-intro-icon"><i class="fa-solid fa-clover"></i></span><div class="lottery-intro-copy"><span class="lottery-kicker">Informação oficial</span><p>Confira os últimos resultados e os prêmios estimados das Loterias CAIXA.</p><small class="lottery-selection-tip"><i class="fa-solid fa-hand-pointer"></i> Toque nos números dos resultados para marcá-los durante a conferência.</small></div><div id="lotteryStatus" class="lottery-status" aria-live="polite"><span><i class="fa-solid fa-spinner fa-spin"></i> Atualizando resultados...</span></div></section>
       <section class="lottery-tools" aria-label="Filtros de loterias"><div class="lottery-filter-chips"><button type="button" class="is-active" data-lottery-filter="todas">Todas</button><button type="button" data-lottery-filter="megasena">Mega-Sena</button><button type="button" data-lottery-filter="lotofacil">Lotofácil</button><button type="button" data-lottery-filter="quina">Quina</button><button type="button" data-lottery-filter="outras">Outras</button></div><label class="lottery-search"><i class="fa-solid fa-magnifying-glass"></i><span class="sr-only">Buscar loteria</span><input id="lotterySearch" type="search" placeholder="Buscar loteria" autocomplete="off"></label><button id="lotteryRetry" class="lottery-refresh" type="button" title="Atualizar resultados"><i class="fa-solid fa-rotate"></i><span>Atualizar</span></button></section>
       <div id="lotteryResults" class="lottery-results" aria-live="polite">${skeleton()}</div>
       <footer class="lottery-disclaimer"><i class="fa-solid fa-circle-info"></i><div><p>Dados informativos obtidos das Loterias CAIXA. Confira sempre o resultado nos canais oficiais.</p><a href="https://loterias.caixa.gov.br/" target="_blank" rel="noopener noreferrer">Consultar resultados oficiais nas Loterias CAIXA <i class="fa-solid fa-arrow-up-right-from-square"></i></a><small>O Olá Carlópolis apenas divulga informações de caráter informativo e não realiza apostas. Os resultados e valores devem ser confirmados nos canais oficiais das Loterias CAIXA. Aposte com responsabilidade. Proibido para menores de 18 anos.</small></div></footer>
