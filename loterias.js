@@ -1,4 +1,4 @@
-// Loterias publicas - v12
+// Loterias publicas - v13
 (() => {
   "use strict";
 
@@ -439,10 +439,11 @@
       <div class="lottery-checker-panel" data-lottery-checker-panel hidden>
         <div class="lottery-checker-heading"><div><h3>Selecione os números da sua aposta</h3><p>${pickText}</p></div><strong data-lottery-checker-count>0 selecionados</strong></div>
         <div class="lottery-checker-grid" aria-label="Números para conferência">${numbers.map((value) => `<button type="button" data-lottery-check-number="${value}" aria-pressed="false">${checkerNumberLabel(value, rule)}</button>`).join("")}</div>
-        <div class="lottery-checker-actions"><button type="button" data-lottery-check-clear><i class="fa-solid fa-eraser"></i> Limpar</button><button type="button" data-lottery-check-submit><i class="fa-solid fa-magnifying-glass"></i> Conferir resultados</button></div>
+        <div class="lottery-checker-actions"><button type="button" data-lottery-check-clear><i class="fa-solid fa-eraser"></i> Limpar</button><button type="button" data-lottery-check-suggestion><i class="fa-solid fa-wand-magic-sparkles"></i> Gerar sugestão matemática</button><button type="button" data-lottery-check-submit><i class="fa-solid fa-magnifying-glass"></i> Conferir resultados</button></div>
         <p class="lottery-checker-status" data-lottery-checker-status aria-live="polite"></p>
         <div class="lottery-checker-results" data-lottery-checker-results aria-live="polite"></div>
         ${rule.extraNote ? `<p class="lottery-checker-extra"><i class="fa-solid fa-circle-info"></i> ${esc(rule.extraNote)}</p>` : ""}
+        <p class="lottery-checker-probability"><i class="fa-solid fa-scale-balanced"></i> A sugestão combina frequência observada neste histórico com equilíbrio entre pares, ímpares, números baixos e altos. Como os sorteios são independentes, todas as combinações válidas continuam com a mesma probabilidade teórica; a sugestão não prevê resultados nem aumenta as chances de prêmio.</p>
         <p class="lottery-checker-period"><i class="fa-solid fa-calendar-days"></i> A verificação considera exclusivamente os concursos mostrados neste histórico, realizados nos últimos 30 dias. Não são consultados resultados fora desse período.</p>
       </div>
     </section>`;
@@ -458,6 +459,48 @@
       const parsed = normalizedDrawNumber(value);
       return total + (parsed !== null && selected.has(parsed) ? 1 : 0);
     }, 0);
+  }
+
+  function suggestionDrawNumbers(data, slug) {
+    const values = [...(Array.isArray(data.listaDezenas) ? data.listaDezenas : [])];
+    if (slug === "duplasena" && Array.isArray(data.listaDezenasSegundoSorteio)) values.push(...data.listaDezenasSegundoSorteio);
+    return values.map(normalizedDrawNumber).filter((value) => value !== null);
+  }
+
+  function weightedSuggestionChoice(pool, weights) {
+    const total = pool.reduce((sum, value) => sum + Math.max(0.01, weights.get(value) || 0.01), 0);
+    let target = Math.random() * total;
+    for (const value of pool) {
+      target -= Math.max(0.01, weights.get(value) || 0.01);
+      if (target <= 0) return value;
+    }
+    return pool[pool.length - 1];
+  }
+
+  function generateHistoricalSuggestion(items, slug, rule) {
+    const candidates = Array.from({ length: rule.maxNumber - rule.minNumber + 1 }, (_, index) => rule.minNumber + index);
+    const frequency = new Map(candidates.map((value) => [value, 0]));
+    items.forEach((data) => suggestionDrawNumbers(data, slug).forEach((value) => {
+      if (frequency.has(value)) frequency.set(value, frequency.get(value) + 1);
+    }));
+    const targetSize = rule.minPicks;
+    const midpoint = (rule.minNumber + rule.maxNumber) / 2;
+    const selected = [];
+    while (selected.length < targetSize) {
+      const available = candidates.filter((value) => !selected.includes(value));
+      const evenCount = selected.filter((value) => value % 2 === 0).length;
+      const lowCount = selected.filter((value) => value <= midpoint).length;
+      const desiredEven = Math.ceil(targetSize / 2);
+      const desiredLow = Math.ceil(targetSize / 2);
+      const weights = new Map(available.map((value) => {
+        const historicalWeight = 1 + frequency.get(value);
+        const parityWeight = value % 2 === 0 ? (evenCount < desiredEven ? 1.35 : 0.55) : (selected.length - evenCount < targetSize - desiredEven ? 1.35 : 0.55);
+        const rangeWeight = value <= midpoint ? (lowCount < desiredLow ? 1.35 : 0.55) : (selected.length - lowCount < targetSize - desiredLow ? 1.35 : 0.55);
+        return [value, historicalWeight * parityWeight * rangeWeight];
+      }));
+      selected.push(weightedSuggestionChoice(available, weights));
+    }
+    return selected.sort((a, b) => a - b);
   }
 
   function checkerResultsMarkup(items, slug, selected) {
@@ -524,6 +567,15 @@
       if (results) results.innerHTML = "";
       updateSelection();
     }));
+
+    checker.querySelector("[data-lottery-check-suggestion]")?.addEventListener("click", () => {
+      selected.clear();
+      generateHistoricalSuggestion(items, slug, rule).forEach((value) => selected.add(value));
+      if (results) results.innerHTML = "";
+      if (status) status.textContent = `Sugestão com ${selected.size} números gerada a partir dos ${items.length} ${items.length === 1 ? "concurso disponível" : "concursos disponíveis"} neste histórico.`;
+      updateSelection();
+      trackLotteryAction("gerar_sugestao", slug);
+    });
 
     checker.querySelector("[data-lottery-check-clear]")?.addEventListener("click", () => {
       selected.clear();
