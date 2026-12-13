@@ -830,7 +830,9 @@
 
   function handleHash() {
     const hash = (location.hash || "").toLowerCase();
-    if (hash === "#loterias" || /^#loterias-[a-z0-9]+$/.test(hash)) return showPage(routeSlug());
+    // O roteador central abre e troca as modalidades. Este listener apenas
+    // libera os recursos da pagina quando o usuario sai das Loterias.
+    if (hash === "#loterias" || /^#loterias-[a-z0-9]+$/.test(hash)) return;
     if (!state.open) return;
     stopAutoRefresh();
     closeDetails(false);

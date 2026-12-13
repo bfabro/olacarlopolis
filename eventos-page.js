@@ -1,10 +1,9 @@
-/* eventos-page.js - tela publica dedicada de eventos - v7 */
+/* eventos-page.js - tela publica dedicada de eventos - v8 */
 (function () {
   "use strict";
 
   const ROUTE = "#eventos";
   const MODE_KEY = "ola_carlopolis_eventos_cards_v1";
-  let refreshTimers = [];
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -225,16 +224,13 @@
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function scheduleRefresh() {
-    refreshTimers.forEach(clearTimeout);
-    refreshTimers = [600, 1800].map((delay) => setTimeout(renderPage, delay));
-  }
-
   function openEventsPage() {
     closeModal();
-    if ((location.hash || "").toLowerCase() !== ROUTE) location.hash = ROUTE;
+    if ((location.hash || "").toLowerCase() !== ROUTE) {
+      location.hash = ROUTE;
+      return;
+    }
     renderPage();
-    scheduleRefresh();
   }
 
   function settleSidebarAfterMenuClick(trigger) {
@@ -263,21 +259,6 @@
     if (event.key !== "Escape") return;
     if (document.querySelector(".eventos-image-viewer")) closeExpandedImage();
     else closeModal();
-  });
-
-  window.addEventListener("hashchange", () => {
-    closeModal();
-    if ((location.hash || "").toLowerCase() === ROUTE) {
-      renderPage();
-      scheduleRefresh();
-    }
-  });
-
-  window.addEventListener("DOMContentLoaded", () => {
-    if ((location.hash || "").toLowerCase() === ROUTE) {
-      renderPage();
-      scheduleRefresh();
-    }
   });
 
   window.mostrarEventosPublicos = openEventsPage;

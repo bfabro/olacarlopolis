@@ -109,7 +109,7 @@ async function abrirLoteriasSobDemanda(slug = "") {
   try {
     await Promise.all([
       carregarEstiloSite("loterias.css?v=13", "loterias-css"),
-      carregarScriptSite("loterias.js?v=15", "loterias-js")
+      carregarScriptSite("loterias.js?v=16", "loterias-js")
     ]);
     window.mostrarLoterias?.(slug);
   } catch (error) {
@@ -120,7 +120,7 @@ async function abrirLoteriasSobDemanda(slug = "") {
 
 async function abrirEventosSobDemanda() {
   try {
-    await carregarScriptSite("eventos-page.js?v=7", "eventos-page-js");
+    await carregarScriptSite("eventos-page.js?v=8", "eventos-page-js");
     window.mostrarEventosPublicos?.();
   } catch (error) {
     console.error("Nao foi possivel abrir os eventos.", error);
@@ -2592,7 +2592,10 @@ function salvarScoreCapivarinha(score) {
 
 
 function mostrarRankingCapivarinha() {
-  if (location.hash !== "#ranking-capivarinha") location.hash = "#ranking-capivarinha";
+  if (location.hash !== "#ranking-capivarinha") {
+    location.hash = "#ranking-capivarinha";
+    return;
+  }
 
   const area = document.querySelector(".content_area");
   area.innerHTML = `
@@ -2625,7 +2628,7 @@ function mostrarRankingCapivarinha() {
       <ul id="rankList" class="rank-list"></ul>
 
       <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn-rank" onclick="location.hash='canos'; mostrarCanos()">⬅️ Voltar ao Capivarinha</button>
+        <button class="btn-rank" onclick="location.hash='canos'">⬅️ Voltar ao Capivarinha</button>
         <!--<button class="btn-rank" id="btnTrocarNome">✏️ Trocar nome</button>-->
         <button class="btn-rank" id="btnMeuRecorde">👤 Meu recorde</button>
       </div>
@@ -6836,9 +6839,8 @@ Quando você compra de uma empresa local, contrata um profissional da cidade ou 
     if (!categoria) return;
     if (!ADMIN_CLIENTES_LOADED) {
       document.querySelector(".content_area").innerHTML = `<h2 class="highlighted">Vagas de Trabalho</h2><p>Carregando vagas...</p>`;
-      aplicarDadosAdminClientes().then(() => {
-        ADMIN_CLIENTES_LOADED = true;
-        mostrarVagasTrabalhoPublicas();
+      aplicarDadosAdminClientesEmSegundoPlano(() => {
+        if (location.hash === "#vagas" || location.hash === "#vagas-trabalho") mostrarVagasTrabalhoPublicas();
       });
       return;
     }
@@ -7774,7 +7776,10 @@ carlopdiesel:"s",
     "https://digital.igreenenergy.com.br/?id=116411&sendcontract=true&desc=10";
 
   function mostrarIgreenDescontoLuz() {
-    if (location.hash !== "#luz") location.hash = "#luz";
+    if (location.hash !== "#luz") {
+      location.hash = "#luz";
+      return;
+    }
 
     const area = document.querySelector(".content_area");
     if (!area) return;
@@ -7938,23 +7943,11 @@ carlopdiesel:"s",
   }
 
   // rota via hash (pra abrir direto por link compartilhado)
-  function rotaIgreenIntercept() {
-    const h = (location.hash || "").toLowerCase();
-    if (h === "#luz" || h.startsWith("#luz")) {
-      document.querySelector(".content_area")?.classList.remove("hidden");
-      mostrarIgreenDescontoLuz();
-      return true;
-    }
-    return false;
-  }
-
-  window.addEventListener("hashchange", () => rotaIgreenIntercept());
-  document.addEventListener("DOMContentLoaded", () => rotaIgreenIntercept());
-
-
-
   async function mostrarGruposWhatsApp() {
-    if (location.hash !== "#grupos") location.hash = "#grupos";
+    if (location.hash !== "#grupos") {
+      location.hash = "#grupos";
+      return;
+    }
     if (typeof window.__gruposWhatsappModoCards === "undefined") window.__gruposWhatsappModoCards = true;
 
     const html = `
@@ -8084,7 +8077,10 @@ carlopdiesel:"s",
       clearInterval(window.xadrezTimerId);
       window.xadrezTimerId = null;
     }
-    if (location.hash !== "#jogos") location.hash = "#jogos"; // garante URL compartilhável
+    if (location.hash !== "#jogos") {
+      location.hash = "#jogos";
+      return;
+    }
     definirTelaContentArea(null);
     const html = `
 <div class="page-header">
@@ -8203,7 +8199,7 @@ carlopdiesel:"s",
         
         <h2 >🧩 Tetrix</h2>
         <div class="tetrix-info">Pontos: <span id="t-score">0</span> • Linhas: <span id="t-lines">0</span> • Nível: <span id="t-level">1</span></div>
-        <button class="fechar-menu" onclick="location.hash='jogos'; mostrarJogos()">Voltar</button>
+        <button class="fechar-menu" onclick="location.hash='jogos'">Voltar</button>
       </div>
 
      <div class="canvas-box">
@@ -8597,7 +8593,7 @@ carlopdiesel:"s",
       <canvas id="flappyCanvas" width="350" height="512" aria-label="Capivarinha"></canvas>
 
       <div class="flappy-buttons">
-      <button id="f-voltar" class="fechar-menu" onclick="location.hash='jogos'; mostrarJogos()">Voltar</button>
+      <button id="f-voltar" class="fechar-menu" onclick="location.hash='jogos'">Voltar</button>
         
         <button id="f-restart">Reiniciar</button>
         <button id="f-ranking" class="btn-rank">🏆 Ranking</button>
@@ -9326,7 +9322,6 @@ carlopdiesel:"s",
     if (btnRank) btnRank.addEventListener("click", () => mostrarRankingCapivarinha());
     if (btnLink) btnLink.addEventListener("click", () => {
       location.hash = "#ranking-capivarinha";
-      mostrarRankingCapivarinha();
     });
 
 
@@ -9641,7 +9636,10 @@ carlopdiesel:"s",
       clearInterval(window.xadrezTimerId);
       window.xadrezTimerId = null;
     }
-    if (location.hash !== "#ranking-xadrez") location.hash = "#ranking-xadrez";
+    if (location.hash !== "#ranking-xadrez") {
+      location.hash = "#ranking-xadrez";
+      return;
+    }
     const area = definirTelaContentArea("tela-ranking-xadrez-mobile");
     area.innerHTML = `
       <div class="page-header">
@@ -9655,8 +9653,8 @@ carlopdiesel:"s",
         </div>
         <ul id="xadrezRankList" class="rank-list xadrez-rank-list"></ul>
         <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn-rank" onclick="location.hash='xadrez'; mostrarXadrez()">Voltar ao Xadrez</button>
-          <button class="btn-rank" onclick="location.hash='jogos'; mostrarJogos()">Jogos</button>
+          <button class="btn-rank" onclick="location.hash='xadrez'">Voltar ao Xadrez</button>
+          <button class="btn-rank" onclick="location.hash='jogos'">Jogos</button>
         </div>
       </div>`;
     const ul = document.getElementById("xadrezRankList");
@@ -9700,7 +9698,10 @@ carlopdiesel:"s",
   }
 
   function mostrarXadrez() {
-    if (location.hash !== "#xadrez") location.hash = "#xadrez";
+    if (location.hash !== "#xadrez") {
+      location.hash = "#xadrez";
+      return;
+    }
     const area = definirTelaContentArea("tela-xadrez-mobile");
     area.innerHTML = `
       <div class="game-wrap chess-game">
@@ -9729,7 +9730,7 @@ carlopdiesel:"s",
           <span id="xadrezCapturadasBrancas" class="chess-captured" aria-label="Peças brancas capturadas">Nenhuma peça capturada</span>
         </div>
         <div class="flappy-buttons">
-          <button class="fechar-menu" onclick="location.hash='jogos'; mostrarJogos()">Voltar</button>
+          <button class="fechar-menu" onclick="location.hash='jogos'">Voltar</button>
           <button id="xadrezRestart" type="button">Reiniciar</button>
           <button id="xadrezRank" class="btn-rank" type="button">🏆 Ranking</button>
         </div>
@@ -10149,28 +10150,6 @@ ${(cardapioVisivel(est) || getContatosEstabelecimento(est).length) ? `
   document.getElementById("menuJogos")?.addEventListener("click", function (e) {
     e.preventDefault();
     location.hash = "#jogos";
-    mostrarJogos();
-  });
-
-  window.addEventListener("DOMContentLoaded", () => {
-    const h = (location.hash || "").replace("#", "");
-    if (h === "jogos") mostrarJogos();
-    else if (h === "ola-pesca") abrirOlaPesca();
-    else if (h === "prisma-decisoes") abrirPrismaDecisoes();
-    else if (h === "tetrix") mostrarTetrix();
-    else if (h === "canos") mostrarCanos();
-    else if (h === "xadrez") mostrarXadrez();
-    else if (h === "ranking-xadrez") mostrarRankingXadrez();
-  });
-  window.addEventListener("hashchange", () => {
-    const h = (location.hash || "").replace("#", "");
-    if (h === "jogos") mostrarJogos();
-    else if (h === "ola-pesca") abrirOlaPesca();
-    else if (h === "prisma-decisoes") abrirPrismaDecisoes();
-    else if (h === "tetrix") mostrarTetrix();
-    else if (h === "canos") mostrarCanos();
-    else if (h === "xadrez") mostrarXadrez();
-    else if (h === "ranking-xadrez") mostrarRankingXadrez();
   });
 
 
@@ -10179,7 +10158,6 @@ ${(cardapioVisivel(est) || getContatosEstabelecimento(est).length) ? `
   document.getElementById("menuOndeComer").addEventListener("click", function (e) {
     e.preventDefault();
     location.hash = "ondecomer";   // atualiza a URL
-    mostrarOndeComer();
   });
 
 
@@ -12239,7 +12217,10 @@ ${(cardapioVisivel(est) || getContatosEstabelecimento(est).length) ? `
   }
 
   async function mostrarImoveisV2() {
-    if (location.hash !== "#imoveis") location.hash = "#imoveis";
+    if (location.hash !== "#imoveis") {
+      location.hash = "#imoveis";
+      return;
+    }
 
     const area = document.querySelector(".content_area");
     area.innerHTML = `
@@ -13504,18 +13485,6 @@ plotarPinsImoveis(stateImoveis.filtered);
   // document.getElementById("filtroCorretor").addEventListener("change", aplicarFiltrosImoveis);
 
 
-  // conectar no menu
-  const elMenuImoveis = document.getElementById("menuImoveis");
-  if (elMenuImoveis) {
-    elMenuImoveis.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.__menuClickTracked = true;
-      registrarCliqueMenuLateral("Imoveis");
-      prepararNavegacaoMenuEspecial();
-      mostrarImoveisV2();
-    });
-  }
-
   function textoSeguroAutomoveis(valor) {
     return String(valor || "")
       .replace(/&/g, "&amp;")
@@ -14423,7 +14392,10 @@ plotarPinsImoveis(stateImoveis.filtered);
   }
 
   async function mostrarAutomoveis() {
-    if (location.hash !== "#automoveis") location.hash = "#automoveis";
+    if (location.hash !== "#automoveis") {
+      location.hash = "#automoveis";
+      return;
+    }
     const area = document.querySelector(".content_area");
     if (!area) return;
 
@@ -15567,17 +15539,6 @@ plotarPinsImoveis(stateImoveis.filtered);
     registrarCliqueMenuLateral("Casas de veraneio");
     mostrarCasasVeraneio();
   });
-  const elMenuAutomoveis = document.getElementById("menuAutomoveis");
-  if (elMenuAutomoveis) {
-    elMenuAutomoveis.addEventListener("click", function (event) {
-      event.preventDefault();
-      event.__menuClickTracked = true;
-      registrarCliqueMenuLateral("Automoveis");
-      prepararNavegacaoMenuEspecial();
-      mostrarAutomoveis();
-    });
-  }
-
   function carregarEstabelecimentoPeloHash() {
     tratarHashEstabelecimento();
   }
@@ -15588,7 +15549,6 @@ plotarPinsImoveis(stateImoveis.filtered);
     registrarCliqueMenuLateral("Vagas de Trabalho");
     prepararNavegacaoMenuEspecial();
     location.hash = "#vagas-trabalho";
-    mostrarVagasTrabalhoPublicas();
   });
 
   document.addEventListener("click", function (event) {
@@ -15631,6 +15591,7 @@ plotarPinsImoveis(stateImoveis.filtered);
     const jaEstaNaRotaCep = hashAtual.startsWith("#cep");
     if (!jaEstaNaRotaCep) {
       location.hash = "#cep";
+      return;
     } else if (!options.force && area.dataset.currentRoute === "cep" && area.querySelector("#cepForm")) {
       return;
     }
@@ -15780,20 +15741,6 @@ plotarPinsImoveis(stateImoveis.filtered);
     }
   }
 
-  // roteador mínimo p/ #cep
-  function rotaCEPIntercept() {
-    const h = (location.hash || "").toLowerCase();
-    if (h.startsWith("#cep")) {
-      document.querySelector(".content_area")?.classList.remove("hidden");
-      mostrarConsultaCEP();
-      return true;
-    }
-    return false;
-  }
-  addEventListener("hashchange", rotaCEPIntercept);
-  addEventListener("DOMContentLoaded", rotaCEPIntercept);
-
-
   // chama ViaCEP /ws/UF/Cidade/Logradouro/json/
   async function buscarCepPorEndereco() {
     const btn = document.getElementById("btnBuscarCep");
@@ -15890,27 +15837,6 @@ plotarPinsImoveis(stateImoveis.filtered);
       console.error("ViaCEP erro:", err);
     }
   }
-
-  // roteador mínimo: integra com o seu hash router existente
-  function rotaCEPIntercept() {
-    const h = (location.hash || "").toLowerCase();
-    if (h.startsWith("#cep")) {
-      // garante que a área de conteúdo apareça quando for sublink
-      document.querySelector(".content_area")?.classList.remove("hidden");
-      mostrarConsultaCEP();
-      return true;
-    }
-    return false;
-  }
-
-  // liga o roteador para #cep sem brigar com o restante
-  window.addEventListener("hashchange", () => { rotaCEPIntercept(); });
-  document.addEventListener("DOMContentLoaded", () => {
-    // se o usuário entrar direto em #cep
-    rotaCEPIntercept();
-  });
-
-
 
   // Função da busca
   function buscarCEP() {
@@ -25753,7 +25679,10 @@ plotarPinsImoveis(stateImoveis.filtered);
   }
 
   function mostrarProdutosPublicos() {
-    if (location.hash !== "#produtos") location.hash = "#produtos";
+    if (location.hash !== "#produtos") {
+      location.hash = "#produtos";
+      return;
+    }
     atualizarVisibilidadeHomeQuickBanner();
     if (typeof definirTelaContentArea === "function") definirTelaContentArea(null);
     const area = document.querySelector(".content_area");
@@ -25763,12 +25692,11 @@ plotarPinsImoveis(stateImoveis.filtered);
 
     if (!ADMIN_CLIENTES_LOADED) {
       area.innerHTML = `<section class="vitrine-produtos-page"><h2 class="highlighted"><i class="fa-solid fa-bag-shopping"></i> Produtos</h2><div class="vitrine-produtos-loading"><i class="fa-solid fa-spinner fa-spin"></i><span>Carregando produtos locais...</span></div></section>`;
-      aplicarDadosAdminClientes().then(() => {
-        ADMIN_CLIENTES_LOADED = true;
+      aplicarDadosAdminClientesEmSegundoPlano(() => {
         if (location.hash === "#produtos") mostrarProdutosPublicos();
       }).catch((error) => {
         console.warn("Nao foi possivel carregar a vitrine de produtos.", error);
-        if (location.hash === "#produtos") area.querySelector(".vitrine-produtos-loading").innerHTML = "Nao foi possivel carregar os produtos agora.";
+        if (location.hash === "#produtos") area.querySelector(".vitrine-produtos-loading")?.replaceChildren("Nao foi possivel carregar os produtos agora.");
       });
       return;
     }
@@ -25923,15 +25851,12 @@ plotarPinsImoveis(stateImoveis.filtered);
     if (action === "cep") {
       location.hash = "#cep";
       atualizarVisibilidadeHomeQuickBanner();
-      if (typeof mostrarConsultaCEP === "function") mostrarConsultaCEP();
       return;
     }
     if (action === "onde-comer") {
       location.hash = "#ondecomer";
       atualizarVisibilidadeHomeQuickBanner();
-      if (typeof mostrarOndeComer === "function") {
-        mostrarOndeComer();
-      } else {
+      if (typeof mostrarOndeComer !== "function") {
         const cat = categories.find((item) => normalizeName(item.title || "").includes("ondecomer"));
         if (cat) {
           location.hash = "#comercios-" + normalizeName(cat.title);
@@ -27604,7 +27529,7 @@ ${servicosIniciaisLoja.length ? `
     if (h === "#grupos") { return mostrarGruposWhatsApp(); }
     if (h === "#ranking-capivarinha") { return mostrarRankingCapivarinha(); }
     if (h === "#ranking-xadrez") { return mostrarRankingXadrez(); }
-    if (h === "#cep") { return mostrarConsultaCEP(); }
+    if (h.startsWith("#cep")) { return mostrarConsultaCEP(); }
     if (h === "#combustivel") { return mostrarCombustivel(); }
     if (h === "#loterias" || h.startsWith("#loterias-")) { return abrirLoteriasSobDemanda(h.replace("#loterias-", "").replace("#loterias", "")); }
     if (h === "#imoveis") { return mostrarImoveisV2(); }
@@ -27612,7 +27537,7 @@ ${servicosIniciaisLoja.length ? `
     if (h === "#casas-veraneio") { return mostrarCasasVeraneio(); }
     if (h === "#vagas" || h === "#vagas-trabalho") { return mostrarVagasTrabalhoPublicas(); }
     if (h === "#sobre-nos") { return mostrarSobreNos(); }
-    if (h === "#climaDoDia" || h === "#clima-do-dia") { return mostrarSol(); }
+    if (h === "#climadodia" || h === "#clima-do-dia") { return mostrarSol(); }
 
     if (h === "#represa" || h === "#represa-chavantes") { return mostrarRepresaChavantes(); };
     if (h === "#luz") { return mostrarIgreenDescontoLuz(); };
@@ -28009,7 +27934,10 @@ ${servicosIniciaisLoja.length ? `
 
 
   function mostrarSol(dateISO) {
-    if (location.hash !== "#climaDoDia") location.hash = "#climaDoDia";
+    if (location.hash !== "#climaDoDia") {
+      location.hash = "#climaDoDia";
+      return;
+    }
 
     const area = document.querySelector(".content_area");
     const hoje = hojeISO_BR();
@@ -28227,14 +28155,6 @@ ${servicosIniciaisLoja.length ? `
   }
 
 
-
-
-  function renderizarRotaClima() {
-    if (location.hash === "#climaDoDia" && !document.querySelector(".clima-page")) mostrarSol();
-  }
-
-  window.addEventListener("hashchange", renderizarRotaClima);
-  setTimeout(renderizarRotaClima, 0);
 
 
   //// inicio validador nome imoveis
@@ -29197,17 +29117,6 @@ function ajustarAbaViewport(pane) {
 
 
 
-/* RESIZE GUARDED FOR FOTOS/CARDAPIO */
-window.addEventListener('resize', function () {
-  document.querySelectorAll('.aba.visible').forEach(function (pane) {
-    const id = pane.id || '';
-    if ((/^fotos-|^cardapio-/.test(id)) && pane.querySelector('.swiper')) {
-      ajustarAbaViewport(pane);
-    }
-  });
-});
-
-
 // Só ajusta quando a aba aberta é FOTOS ou CARDÁPIO (evita rolar pelos "Info" de todos os cards)
 window.addEventListener('resize', function () {
   document.querySelectorAll('.aba.visible').forEach(function (pane) {
@@ -29932,28 +29841,14 @@ function montarPaginaColetaLixo() {
 
 
 
-// Listener do menu (segue seu padrão)
-document.addEventListener("DOMContentLoaded", () => {
-  const menuColeta = document.getElementById("menuColetaLixo");
-  if (menuColeta) {
-    menuColeta.addEventListener("click", (e) => {
-      e.preventDefault();
-      location.hash = "coletalixo";     // ✅ define o hash
-      montarPaginaColetaLixo();         // abre a página
-      // fecha a sidebar no mobile
-      const sidebar = document.querySelector(".sidebar");
-      const overlay = document.querySelector("#overlay");
-      if (sidebar && overlay) { sidebar.classList.remove("open"); overlay.classList.remove("active"); }
-    });
-  }
-});
-
 document.addEventListener("click", (e) => {
   const a = e.target.closest('a[href="#coletalixo"], a[href="#menuColetaLixo"], a[href="#menucoletralixo"]');
   if (!a) return;
   e.preventDefault();
   location.hash = "coletalixo";
-  montarPaginaColetaLixo();
+  const sidebar = document.querySelector(".sidebar");
+  const overlay = document.querySelector("#overlay");
+  if (sidebar && overlay) { sidebar.classList.remove("open"); overlay.classList.remove("active"); }
 });
 
 
@@ -30591,7 +30486,10 @@ function mostrarErroCarregamento() {
 
 // Atualize o HTML da página represa para incluir os novos elementos:
 function mostrarRepresaChavantes() {
-  if (location.hash !== "#represa-chavantes") location.hash = "#represa-chavantes";
+  if (location.hash !== "#represa-chavantes") {
+    location.hash = "#represa-chavantes";
+    return;
+  }
 
   const area = document.querySelector(".content_area");
   area.innerHTML = `
@@ -30735,19 +30633,6 @@ document.addEventListener("click", (e) => {
     mostrarRepresaChavantes();
   }
 });
-
-
-
-const linkRepresa = document.getElementById("menuRepresa");
-if (linkRepresa) {
-  linkRepresa.addEventListener("click", (e) => {
-    e.preventDefault();
-    mostrarRepresaChavantes();
-  });
-}
-
-
-
 
 
 
@@ -31460,7 +31345,10 @@ function renderizarValoresCombustivel() {
 async function mostrarCombustivel() {
   const area = document.querySelector(".content_area");
   if (!area) return;
-  if (location.hash !== "#combustivel") location.hash = "#combustivel";
+  if (location.hash !== "#combustivel") {
+    location.hash = "#combustivel";
+    return;
+  }
   let config = fuelPublicConfig();
   if (typeof config.ativo !== "boolean") {
     area.innerHTML = `<section class="fuel-unavailable"><i class="fa-solid fa-spinner fa-spin"></i><h2>Carregando preços de combustível</h2><p>Consultando os postos e valores publicados...</p></section>`;
