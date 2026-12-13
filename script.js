@@ -5040,9 +5040,9 @@ Quando você compra de uma empresa local, contrata um profissional da cidade ou 
     ) || "ativa");
   }
 
-  function promocoesCidadeAtivasAgora() {
+  function promocoesCidadeAtivasAgora(promocoes = null) {
     const ativas = {};
-    deduplicarPromocoesPublicas(coletarTodasPromocoes())
+    deduplicarPromocoesPublicas(Array.isArray(promocoes) ? promocoes : coletarTodasPromocoes())
       .filter((promo) => !promoExpirada(promo) && promoDisponivelHoje(promo))
       .forEach((promo) => {
         const chave = chavePromocaoPublica(promo);
@@ -5051,10 +5051,10 @@ Quando você compra de uma empresa local, contrata um profissional da cidade ou 
     return ativas;
   }
 
-  function sincronizarAvisoPromocoesCidade({ marcarComoVistas = false } = {}) {
+  function sincronizarAvisoPromocoesCidade({ marcarComoVistas = false, promocoes = null } = {}) {
     if (!botoesPromocoesCidade().length) return;
     const estadoAnterior = lerEstadoAvisoPromocoesCidade();
-    const ativos = promocoesCidadeAtivasAgora();
+    const ativos = promocoesCidadeAtivasAgora(promocoes);
     const pendentes = {};
 
     if (!marcarComoVistas) {
@@ -5073,8 +5073,8 @@ Quando você compra de uma empresa local, contrata um profissional da cidade ou 
     renderAvisoPromocoesCidade(Object.keys(pendentes).length);
   }
 
-  function marcarPromocoesCidadeComoVistas() {
-    sincronizarAvisoPromocoesCidade({ marcarComoVistas: true });
+  function marcarPromocoesCidadeComoVistas(promocoes = null) {
+    sincronizarAvisoPromocoesCidade({ marcarComoVistas: true, promocoes });
   }
 
   try {
@@ -6875,18 +6875,18 @@ Quando você compra de uma empresa local, contrata um profissional da cidade ou 
 
 
   function abrirPromocoes(filtroEstabId = "todos") {
-    location.hash = "#promocoes";
+    const filtro = String(filtroEstabId || "todos").trim();
+    const destino = filtro === "todos" ? "#promocoes" : `#promocoes-${filtro}`;
     if (typeof atualizarVisibilidadeHomeQuickBanner === "function") {
       atualizarVisibilidadeHomeQuickBanner();
     }
-    if (typeof definirTelaContentArea === "function") {
-      definirTelaContentArea(null);
+    // A troca do hash e o roteador central cuidam da renderizacao. Renderizar aqui
+    // tambem fazia a tela de promocoes ser reconstruida varias vezes no mesmo clique.
+    if (location.hash !== destino) {
+      location.hash = destino;
+      return;
     }
-    if (typeof mostrarPromocoes === "function") {
-      mostrarPromocoes(filtroEstabId); // chama a função já existente que monta a página de promoções
-    } else {
-      console.warn("Função mostrarPromocoes não encontrada.");
-    }
+    if (typeof mostrarPromocoes === "function") mostrarPromocoes(filtro);
   }
 
 
@@ -15949,19 +15949,18 @@ plotarPinsImoveis(stateImoveis.filtered);
 
   // Renderiza a página Promoções
   function mostrarPromocoes(filtroEstabId = "todos", opcoes = {}) {
-    marcarPromocoesCidadeComoVistas();
-    const deveAtualizarAdmin = !opcoes.skipAdminRefresh
-      && typeof aplicarDadosAdminClientes === "function"
-      && (!ADMIN_CLIENTES_LOADED || (Date.now() - Number(ADMIN_CLIENTES_LAST_APPLIED || 0)) > 10000);
-    if (deveAtualizarAdmin) {
-      aplicarDadosAdminClientes()
-        .then(() => {
-          ADMIN_CLIENTES_LOADED = true;
-          mostrarPromocoes(filtroEstabId, { skipAdminRefresh: true });
-        })
-        .catch((err) => console.warn("Nao foi possivel atualizar promocoes do Firebase.", err));
+    if (!opcoes.skipAdminRefresh
+      && !ADMIN_CLIENTES_LOADED
+      && typeof aplicarDadosAdminClientesEmSegundoPlano === "function") {
+      aplicarDadosAdminClientesEmSegundoPlano(() => {
+        const rotaAtual = (location.hash || "").toLowerCase();
+        if (rotaAtual === "#promocoes" || rotaAtual.startsWith("#promocoes-")) {
+          mostrarPromocoes(getPromoFiltroFromHash(), { skipAdminRefresh: true });
+        }
+      });
     }
     const todos = coletarTodasPromocoes();
+    marcarPromocoesCidadeComoVistas(todos);
     const promoAtivasDisponiveis = deduplicarPromocoesPublicas(todos.filter(i => !promoExpirada(i) && promoDisponivelHoje(i)));
 
     // prepara lista de estabelecimentos que têm promo
@@ -25982,12 +25981,6 @@ plotarPinsImoveis(stateImoveis.filtered);
     } catch (e) { }
   }
 
-  document.getElementById("menuPromocoes").addEventListener("click", function (e) {
-    if (this.dataset.promoMenuBound === "true") return;
-    e.preventDefault();
-    abrirPromocoes("todos");
-  });
-
   document.getElementById("menuConsultaCEP")?.addEventListener("click", (event) => {
     event.preventDefault();
     if (window.innerWidth < 768) {
@@ -27597,7 +27590,9 @@ ${servicosIniciaisLoja.length ? `
 
     if (h === "#ondecomer") { return mostrarOndeComer(); }
     if (h === "#produtos") { return mostrarProdutosPublicos(); }
-    if (h === "#promocoes") { return mostrarPromocoes(); }
+    if (h === "#promocoes" || h.startsWith("#promocoes-")) {
+      return mostrarPromocoes(getPromoFiltroFromHash());
+    }
     if (h === "#novidades") { return mostrarNovidadesCidadePublicas(); }
     if (h === "#eventos") { return abrirEventosSobDemanda(); }
     if (h === "#coletalixo" || h === "#menucoletralixo") return montarPaginaColetaLixo();
@@ -27650,34 +27645,6 @@ ${servicosIniciaisLoja.length ? `
     const m = h.match(/^#promocoes-([a-z0-9\-_.]+)$/i);
     return m ? m[1] : "todos";
   }
-
-  // quando clicar no menu, define o hash base
-
-  if (linkPromo) {
-    linkPromo.addEventListener("click", (e) => {
-      e.preventDefault();
-      location.hash = "#promocoes";
-      mostrarPromocoes("todos");
-    });
-  }
-
-  // ao carregar a página e ao trocar o hash, re-renderiza com o filtro
-  window.addEventListener("DOMContentLoaded", () => {
-    const h = (location.hash || "").toLowerCase();
-    if (h.startsWith("#promocoes")) {
-      mostrarPromocoes(getPromoFiltroFromHash());
-    }
-  });
-  window.addEventListener("hashchange", () => {
-    const h = (location.hash || "").toLowerCase();
-    if (h.startsWith("#promocoes")) {
-      mostrarPromocoes(getPromoFiltroFromHash());
-    }
-  });
-
-
-
-
 
   ////
 
