@@ -1,4 +1,4 @@
-// Loterias publicas - v10
+// Loterias publicas - v12
 (() => {
   "use strict";
 
@@ -12,6 +12,16 @@
   const CAIXA_DIRECT_BASE = "https://servicebus2.caixa.gov.br/portaldeloterias/api";
   const HISTORY_FALLBACK_BASE = "https://loteriascaixa-api.herokuapp.com/api";
   const EXPECTED_NUMBERS = { megasena: 6, lotofacil: 15, quina: 5, lotomania: 20, timemania: 7, duplasena: 6, diadesorte: 7, supersete: 7, maismilionaria: 6, federal: 5 };
+  const LOTTERY_CHECKER_RULES = {
+    megasena: { minNumber: 1, maxNumber: 60, minPicks: 6, maxPicks: 20 },
+    lotofacil: { minNumber: 1, maxNumber: 25, minPicks: 15, maxPicks: 20 },
+    quina: { minNumber: 1, maxNumber: 80, minPicks: 5, maxPicks: 15 },
+    maismilionaria: { minNumber: 1, maxNumber: 50, minPicks: 6, maxPicks: 12, extraNote: "A pontuação abaixo considera somente as dezenas. Confira os Trevos separadamente no histórico." },
+    lotomania: { minNumber: 0, maxNumber: 99, minPicks: 50, maxPicks: 50 },
+    timemania: { minNumber: 1, maxNumber: 80, minPicks: 10, maxPicks: 10, extraNote: "A pontuação abaixo considera somente as dezenas. O Time do Coração deve ser conferido separadamente." },
+    duplasena: { minNumber: 1, maxNumber: 50, minPicks: 6, maxPicks: 15 },
+    diadesorte: { minNumber: 1, maxNumber: 31, minPicks: 7, maxPicks: 15, extraNote: "A pontuação abaixo considera somente as dezenas. O Mês da Sorte deve ser conferido separadamente." }
+  };
   const HOME_TITLE = document.title;
   const GAME_CONFIG = [
     { slug: "megasena", nome: "Mega-Sena", grupo: "principais", icon: "fa-clover", regra: "Escolha de 6 a 20 números entre 60. São sorteados 6 números e há prêmio para quem acerta 4, 5 ou 6." },
@@ -409,13 +419,130 @@
     const main = Array.isArray(data.listaDezenas) ? data.listaDezenas : [];
     const second = Array.isArray(data.listaDezenasSegundoSorteio) ? data.listaDezenasSegundoSorteio : [];
     const trevos = Array.isArray(data.trevosSorteados) ? data.trevosSorteados : [];
-    const line = (values, extraClass = "") => `<div class="lottery-history-numbers ${slug === "federal" ? "is-federal" : ""} ${extraClass}">${values.map((value) => `<span>${esc(value)}</span>`).join("")}</div>`;
+    const line = (values, extraClass = "") => `<div class="lottery-history-numbers ${slug === "federal" ? "is-federal" : ""} ${extraClass}">${values.map((value) => `<button type="button" data-lottery-history-number aria-pressed="false" aria-label="Marcar número ${esc(value)}">${esc(value)}</button>`).join("")}</div>`;
     return `${line(main)}${second.length ? `<small>Segundo sorteio</small>${line(second, "is-second")}` : ""}${trevos.length ? `<small>Trevos</small>${line(trevos, "is-trevo")}` : ""}`;
+  }
+
+  function checkerNumberLabel(value, rule) {
+    return String(value).padStart(rule.maxNumber >= 10 ? 2 : 1, "0");
+  }
+
+  function checkerMarkup(slug) {
+    const rule = LOTTERY_CHECKER_RULES[slug];
+    if (!rule) return `<p class="lottery-checker-unavailable"><i class="fa-solid fa-circle-info"></i> Esta modalidade não permite conferência automática por pontos neste formato. Use a marcação manual nos números abaixo.</p>`;
+    const numbers = Array.from({ length: rule.maxNumber - rule.minNumber + 1 }, (_, index) => rule.minNumber + index);
+    const pickText = rule.minPicks === rule.maxPicks
+      ? `Selecione ${rule.minPicks} números.`
+      : `Selecione de ${rule.minPicks} a ${rule.maxPicks} números.`;
+    return `<section class="lottery-checker" data-lottery-checker="${esc(slug)}">
+      <button type="button" class="lottery-checker-toggle" data-lottery-checker-toggle aria-expanded="false"><span><i class="fa-solid fa-list-check"></i><strong>Verificar meus números</strong><small>Compare sua aposta com este histórico</small></span><i class="fa-solid fa-chevron-down"></i></button>
+      <div class="lottery-checker-panel" data-lottery-checker-panel hidden>
+        <div class="lottery-checker-heading"><div><h3>Selecione os números da sua aposta</h3><p>${pickText}</p></div><strong data-lottery-checker-count>0 selecionados</strong></div>
+        <div class="lottery-checker-grid" aria-label="Números para conferência">${numbers.map((value) => `<button type="button" data-lottery-check-number="${value}" aria-pressed="false">${checkerNumberLabel(value, rule)}</button>`).join("")}</div>
+        <div class="lottery-checker-actions"><button type="button" data-lottery-check-clear><i class="fa-solid fa-eraser"></i> Limpar</button><button type="button" data-lottery-check-submit><i class="fa-solid fa-magnifying-glass"></i> Conferir resultados</button></div>
+        <p class="lottery-checker-status" data-lottery-checker-status aria-live="polite"></p>
+        <div class="lottery-checker-results" data-lottery-checker-results aria-live="polite"></div>
+        ${rule.extraNote ? `<p class="lottery-checker-extra"><i class="fa-solid fa-circle-info"></i> ${esc(rule.extraNote)}</p>` : ""}
+        <p class="lottery-checker-period"><i class="fa-solid fa-calendar-days"></i> A verificação considera exclusivamente os concursos mostrados neste histórico, realizados nos últimos 30 dias. Não são consultados resultados fora desse período.</p>
+      </div>
+    </section>`;
+  }
+
+  function normalizedDrawNumber(value) {
+    const parsed = Number(String(value ?? "").trim());
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  function contestHitCount(values, selected) {
+    return (Array.isArray(values) ? values : []).reduce((total, value) => {
+      const parsed = normalizedDrawNumber(value);
+      return total + (parsed !== null && selected.has(parsed) ? 1 : 0);
+    }, 0);
+  }
+
+  function checkerResultsMarkup(items, slug, selected) {
+    const results = items.map((data) => {
+      const first = contestHitCount(data.listaDezenas, selected);
+      const second = slug === "duplasena" ? contestHitCount(data.listaDezenasSegundoSorteio, selected) : null;
+      return { data, first, second, best: second === null ? first : Math.max(first, second) };
+    });
+    const bestScore = Math.max(0, ...results.map((result) => result.best));
+    return `<div class="lottery-checker-result-summary"><span>Melhor resultado no período</span><strong>${bestScore} ${bestScore === 1 ? "ponto" : "pontos"}</strong></div><div class="lottery-checker-result-list">${results.map(({ data, first, second, best }) => `<article class="${best === bestScore ? "is-best" : ""}"><div><span>Concurso ${esc(data.numero)}</span><small>${esc(dateFull(data.dataApuracao))}</small></div>${second === null ? `<strong>${first} ${first === 1 ? "ponto" : "pontos"}</strong>` : `<div class="lottery-checker-double"><strong>1º: ${first}</strong><strong>2º: ${second}</strong></div>`}</article>`).join("")}</div>`;
   }
 
   function historyListMarkup(items, slug) {
     if (!items.length) return `<div class="lottery-history-empty"><i class="fa-solid fa-calendar-xmark"></i><p>Nenhum sorteio foi encontrado nos últimos 30 dias.</p></div>`;
-    return `<div class="lottery-history-summary"><strong>${items.length}</strong><span>${items.length === 1 ? "sorteio encontrado" : "sorteios encontrados"} nos últimos 30 dias</span></div><div class="lottery-history-list">${items.map((data, index) => `<article class="lottery-history-item ${index === 0 ? "is-latest" : ""}"><div class="lottery-history-meta"><div><span>${index === 0 ? "Mais recente" : "Concurso"}</span><strong>${esc(data.numero)}</strong></div><time>${esc(dateFull(data.dataApuracao))}</time></div>${historyNumbersMarkup(data, slug)}${String(data.nomeTimeCoracaoMesSorte || "").replace(/\0/g, "").trim() ? `<p><i class="fa-solid fa-star"></i> ${esc(String(data.nomeTimeCoracaoMesSorte).replace(/\0/g, "").trim())}</p>` : ""}</article>`).join("")}</div>`;
+    return `<div class="lottery-history-summary"><strong>${items.length}</strong><span>${items.length === 1 ? "sorteio encontrado" : "sorteios encontrados"} nos últimos 30 dias</span></div><p class="lottery-history-click-hint"><i class="fa-solid fa-hand-pointer"></i> Toque nos números dos concursos para marcá-los durante a conferência.</p>${checkerMarkup(slug)}<div class="lottery-history-list">${items.map((data, index) => `<article class="lottery-history-item ${index === 0 ? "is-latest" : ""}"><div class="lottery-history-meta"><div><span>${index === 0 ? "Mais recente" : "Concurso"}</span><strong>${esc(data.numero)}</strong></div><time>${esc(dateFull(data.dataApuracao))}</time></div>${historyNumbersMarkup(data, slug)}${String(data.nomeTimeCoracaoMesSorte || "").replace(/\0/g, "").trim() ? `<p><i class="fa-solid fa-star"></i> ${esc(String(data.nomeTimeCoracaoMesSorte).replace(/\0/g, "").trim())}</p>` : ""}</article>`).join("")}</div>`;
+  }
+
+  function bindHistoryInteractions(body, items, slug) {
+    body.querySelectorAll("[data-lottery-history-number]").forEach((button) => button.addEventListener("click", () => {
+      const marked = button.getAttribute("aria-pressed") !== "true";
+      button.setAttribute("aria-pressed", String(marked));
+      button.classList.toggle("is-marked", marked);
+    }));
+
+    const checker = body.querySelector("[data-lottery-checker]");
+    const rule = LOTTERY_CHECKER_RULES[slug];
+    if (!checker || !rule) return;
+    const toggle = checker.querySelector("[data-lottery-checker-toggle]");
+    const panel = checker.querySelector("[data-lottery-checker-panel]");
+    const count = checker.querySelector("[data-lottery-checker-count]");
+    const status = checker.querySelector("[data-lottery-checker-status]");
+    const results = checker.querySelector("[data-lottery-checker-results]");
+    const numberButtons = [...checker.querySelectorAll("[data-lottery-check-number]")];
+    const selected = new Set();
+
+    const updateSelection = () => {
+      if (count) count.textContent = `${selected.size} ${selected.size === 1 ? "selecionado" : "selecionados"}`;
+      numberButtons.forEach((button) => {
+        const active = selected.has(Number(button.dataset.lotteryCheckNumber));
+        button.classList.toggle("is-selected", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    };
+
+    toggle?.addEventListener("click", () => {
+      const expanded = toggle.getAttribute("aria-expanded") !== "true";
+      toggle.setAttribute("aria-expanded", String(expanded));
+      if (panel) panel.hidden = !expanded;
+      if (expanded) trackLotteryAction("abrir_conferidor", slug);
+    });
+
+    numberButtons.forEach((button) => button.addEventListener("click", () => {
+      const value = Number(button.dataset.lotteryCheckNumber);
+      if (selected.has(value)) {
+        selected.delete(value);
+        if (status) status.textContent = "";
+      } else if (selected.size >= rule.maxPicks) {
+        if (status) status.textContent = `Você pode selecionar no máximo ${rule.maxPicks} números nesta modalidade.`;
+        return;
+      } else {
+        selected.add(value);
+        if (status) status.textContent = "";
+      }
+      if (results) results.innerHTML = "";
+      updateSelection();
+    }));
+
+    checker.querySelector("[data-lottery-check-clear]")?.addEventListener("click", () => {
+      selected.clear();
+      if (status) status.textContent = "";
+      if (results) results.innerHTML = "";
+      updateSelection();
+    });
+
+    checker.querySelector("[data-lottery-check-submit]")?.addEventListener("click", () => {
+      if (selected.size < rule.minPicks || selected.size > rule.maxPicks) {
+        const expected = rule.minPicks === rule.maxPicks ? `${rule.minPicks}` : `de ${rule.minPicks} a ${rule.maxPicks}`;
+        if (status) status.textContent = `Selecione ${expected} números antes de conferir.`;
+        return;
+      }
+      if (status) status.textContent = `Aposta conferida em ${items.length} ${items.length === 1 ? "concurso" : "concursos"} dos últimos 30 dias.`;
+      if (results) results.innerHTML = checkerResultsMarkup(items, slug, selected);
+      trackLotteryAction("conferir_aposta", slug);
+    });
+    updateSelection();
   }
 
   async function openHistory(slug, trigger) {
@@ -437,7 +564,10 @@
     try {
       const items = await loadHistory(slug);
       const body = document.querySelector(`[data-lottery-history-modal="${slug}"] .lottery-dialog-body`);
-      if (body) body.innerHTML = historyListMarkup(items, slug);
+      if (body) {
+        body.innerHTML = historyListMarkup(items, slug);
+        bindHistoryInteractions(body, items, slug);
+      }
     } catch (error) {
       const body = document.querySelector(`[data-lottery-history-modal="${slug}"] .lottery-dialog-body`);
       if (body) body.innerHTML = `<div class="lottery-history-empty is-error"><i class="fa-solid fa-triangle-exclamation"></i><p>Não foi possível carregar o histórico agora.</p><button type="button" data-lottery-history-retry>Tentar novamente</button></div>`;

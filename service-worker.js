@@ -1,5 +1,5 @@
 /* service-worker.js */
-const CACHE_VERSION = '2026-12-05-prisma-cidade-v142'; // atualize ao publicar uma nova versao
+const CACHE_VERSION = '2026-12-13-loterias-conferidor-v143'; // atualize ao publicar uma nova versao
 const CACHE_NAME = `olacarlopolis-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
