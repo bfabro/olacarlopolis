@@ -10,10 +10,11 @@ import { handler as brokers } from "../netlify/functions/b3-brokers.mjs";
 import { handler as strength } from "../netlify/functions/b3-strength.mjs";
 import { handler as premarket } from "../netlify/functions/b3-premarket.mjs";
 import { handler as usEvents } from "../netlify/functions/b3-us-events.mjs";
+import { handler as agenda } from "../netlify/functions/b3-agenda.mjs";
 
 const root = resolve(fileURLToPath(new URL("../", import.meta.url)));
 const port = Number(process.env.B3_PREVIEW_PORT || 8766);
-const api = { "/api/b3-market": market, "/api/b3-news": news, "/api/b3-series": series, "/api/b3-futures": futures, "/api/b3-brokers": brokers, "/api/b3-strength": strength, "/api/b3-premarket": premarket, "/api/b3-us-events": usEvents };
+const api = { "/api/b3-market": market, "/api/b3-news": news, "/api/b3-series": series, "/api/b3-futures": futures, "/api/b3-brokers": brokers, "/api/b3-strength": strength, "/api/b3-premarket": premarket, "/api/b3-us-events": usEvents, "/api/b3-agenda": agenda };
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml" };
 
 http.createServer(async (request, response) => {

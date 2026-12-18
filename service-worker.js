@@ -1,5 +1,5 @@
 /* service-worker.js */
-const CACHE_VERSION = '2026-12-13-navegacao-geral-v149'; // atualize ao publicar uma nova versao
+const CACHE_VERSION = '2026-12-18-b3-day-agenda-v150'; // atualize ao publicar uma nova versao
 const CACHE_NAME = `olacarlopolis-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [

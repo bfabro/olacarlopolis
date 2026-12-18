@@ -21,14 +21,14 @@ function dateOffset(date, days) {
 }
 
 function isB3Holiday(year, month, day) {
-  const fixed = new Set(["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"]);
+  const fixed = new Set(["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-24", "12-25", "12-31"]);
   const key = `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
   if (fixed.has(key)) return true;
   const current = new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10); const easter = easterSunday(year);
   return [-48, -47, -2, 60].some((offset) => dateOffset(easter, offset).toISOString().slice(0, 10) === current);
 }
 
-function isTradingDay(year, month, day) {
+export function isTradingDay(year, month, day) {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return ![0, 6].includes(weekday) && !isB3Holiday(year, month, day);
 }

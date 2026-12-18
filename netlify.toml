@@ -62,6 +62,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/b3-agenda"
+  to = "/.netlify/functions/b3-agenda"
+  status = 200
+
+[[redirects]]
   from = "/api/atualizar-combustivel"
   to = "/.netlify/functions/atualizar-combustivel"
   status = 200

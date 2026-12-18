@@ -8,7 +8,20 @@ const read = (name) => readFile(new URL(name, root), "utf8");
 test("pagina B3 possui as secoes do painel e arquivos versionados", async () => {
   const html = await read("b3.html");
   for (const section of ["resumo", "forca", "commodities", "bolsas", "analise", "daytrade", "noticias", "corretoras", "contratos"]) assert.match(html, new RegExp(`data-panel="${section}"`));
-  assert.match(html, /b3\.css\?v=31/); assert.match(html, /b3\.js\?v=31/);
+  assert.match(html, /b3\.css\?v=32/); assert.match(html, /b3\.js\?v=32/);
+});
+
+test("resumo mostra agenda do dia, horarios e vencimentos de opcoes", async () => {
+  const [{ buildAgenda }, html, client, css, config, preview] = await Promise.all([import("../netlify/functions/b3-agenda.mjs"), read("b3.html"), read("b3.js"), read("b3.css"), read("netlify.toml"), read("scripts/b3-preview.mjs")]);
+  const agenda = buildAgenda(new Date("2026-12-18T12:00:00-03:00"));
+  assert.equal(agenda.today, "2026-12-18");
+  assert.ok(agenda.todayExpirations.some((item) => item.type === "stock-monthly" && item.title.includes("opções sobre ações")));
+  assert.ok(agenda.todayExpirations.some((item) => item.type === "ibov-weekly"));
+  assert.ok(agenda.nextExpirations.some((item) => item.date === "2027-01-15" && item.type === "stock-monthly"));
+  assert.ok(!agenda.nextExpirations.some((item) => ["2026-12-24", "2026-12-31"].includes(item.date)));
+  assert.match(html, /id="dayAgendaList"/); assert.match(html, /data-agenda-filter="expiry"/); assert.match(html, /Ver próximas datas de vencimentos/);
+  assert.match(client, /renderDayAgenda/); assert.match(client, /Ao que ficar atento/); assert.match(client, /dayAgendaEvents/); assert.match(css, /day-agenda-summary/);
+  assert.match(config, /\/api\/b3-agenda/); assert.match(preview, /b3-agenda\.mjs/);
 });
 
 test("WIN e WDO usam automaticamente o contrato vigente", async () => {

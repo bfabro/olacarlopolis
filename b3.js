@@ -9,7 +9,7 @@
   const percent = (value) => `${Number(value) > 0 ? "+" : ""}${number(value, 2)}%`;
   const dateBR = (value) => { const raw = String(value || ""); const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? `${raw}T12:00:00Z` : raw); return new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(date); };
   const timeBR = (value) => { const date = new Date(value); return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(date) : "—"; };
-  const state = { tab: "resumo", news: [], governmentNews: [], hourlyNews: [], newsView: "cards", newsUpdatedAt: null, newsTodayCount: 0, governmentNewsCount: 0, commodity: "brent", index: "ibov", indexPeriod: "1d", indexPeriodData: null, indexPeriodKey: null, indexPeriodRequests: new Map(), overview: null, overviewPromise: null, strength: null, strengthPromise: null, strengthTicker: "VALE3", strengthSort: "weight", strengthSortDirection: "desc", strengthOpenSort: "openContribution", strengthOpenSortDirection: "desc", strengthView: "stocks", premarket: null, premarketPromise: null, premarketCommodity: "brent", usEvents: [], usEventsPromise: null, brokers: null, brokersPromise: null, brokerContract: "WIN", groups: new Map(), groupRequests: new Map() };
+  const state = { tab: "resumo", news: [], governmentNews: [], hourlyNews: [], newsView: "cards", newsUpdatedAt: null, newsTodayCount: 0, governmentNewsCount: 0, dayAgenda: null, dayAgendaPromise: null, agendaFilter: "all", commodity: "brent", index: "ibov", indexPeriod: "1d", indexPeriodData: null, indexPeriodKey: null, indexPeriodRequests: new Map(), overview: null, overviewPromise: null, strength: null, strengthPromise: null, strengthTicker: "VALE3", strengthSort: "weight", strengthSortDirection: "desc", strengthOpenSort: "openContribution", strengthOpenSortDirection: "desc", strengthView: "stocks", premarket: null, premarketPromise: null, premarketCommodity: "brent", usEvents: [], usEventsPromise: null, brokers: null, brokersPromise: null, brokerContract: "WIN", groups: new Map(), groupRequests: new Map() };
 
   const commodities = [
     { id: "brent", title: "Petróleo Brent", group: "Energia", icon: "BR", assets: ["PETR4", "PETR3", "PRIO3", "RECV3"], summary: "Alta do Brent tende a elevar a receita em reais das produtoras. Refino, câmbio, política de preços e produção podem alterar o efeito." },
@@ -58,6 +58,41 @@
       { id: "close", time: 1075, label: "Call de fechamento das ações", detail: "Das 17:55 às 18:00. Rebalanceamentos e ordens de fechamento podem distorcer o movimento final.", level: "high" },
       { id: "wdo-close", time: 1110, label: "Encerramento do WDO", detail: "Fim da negociação regular do minidólar às 18:30, conforme a grade vigente.", level: "low" }
     ].sort((a, b) => a.time - b.time);
+  }
+
+  const agendaTime = (minutes) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+  const agendaTodayKey = (now = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+
+  function dayAgendaEvents(now = new Date()) {
+    const today = agendaTodayKey(now);
+    const market = tradeEvents(now).map((item) => ({ id: `market-${item.id}`, category: "market", timeSort: item.time, timeLabel: agendaTime(item.time), importance: item.level, title: item.label, detail: item.detail, watch: item.level === "high" ? "Horário com maior chance de mudança de liquidez e volatilidade; confirme preço e volume antes de agir." : "Use como referência operacional e evite interpretar o horário isoladamente." }));
+    const indicators = state.usEvents.filter((item) => item.localDate === today).map((item) => ({ id: `us-${item.id || item.label}-${item.time}`, category: "indicator", timeSort: item.time, timeLabel: agendaTime(item.time), importance: item.importance || "medium", title: `EUA · ${item.label}`, detail: item.detail, watch: `${item.good || "Se vier favorável, confirme a reação de dólar e juros."} ${item.bad || "Se vier desfavorável, observe pressão sobre emergentes."}`, sourceUrl: item.sourceUrl }));
+    const expiries = (state.dayAgenda?.todayExpirations || []).map((item, index) => ({ ...item, id: `expiry-${item.type}-${index}`, category: "expiry" }));
+    return [...market, ...indicators, ...expiries].sort((a, b) => a.timeSort - b.timeSort || (a.category === "expiry" ? -1 : 1));
+  }
+
+  function activateAgendaFilter(filter) {
+    state.agendaFilter = ["expiry", "indicator", "market"].includes(filter) ? filter : "all";
+    $$('[data-agenda-filter]').forEach((button) => { const active = button.dataset.agendaFilter === state.agendaFilter; button.classList.toggle("is-active", active); button.setAttribute("aria-selected", String(active)); });
+    renderDayAgenda();
+  }
+
+  function renderDayAgenda(now = new Date()) {
+    const list = $("#dayAgendaList"); if (!list) return; const events = dayAgendaEvents(now); const filtered = state.agendaFilter === "all" ? events : events.filter((item) => item.category === state.agendaFilter); const expiries = events.filter((item) => item.category === "expiry"); const indicators = events.filter((item) => item.category === "indicator"); const clock = marketMinutes(now); const nextTimed = events.find((item) => item.timeSort > clock.minutes && item.category !== "expiry");
+    $("#dayAgendaUpdated").textContent = `Hoje, ${dateBR(agendaTodayKey(now))} · atualizado às ${timeBR(now)}`;
+    $("#dayAgendaKpis").innerHTML = `<span><small>Eventos acompanhados</small><strong>${events.length}</strong></span><span class="${expiries.length ? "attention" : ""}"><small>Vencimentos hoje</small><strong>${expiries.length || "Nenhum"}</strong></span><span><small>Indicadores dos EUA</small><strong>${indicators.length}</strong></span><span><small>Próximo horário</small><strong>${nextTimed ? `${nextTimed.timeLabel} · ${esc(nextTimed.title)}` : "Agenda concluída"}</strong></span>`;
+    list.innerHTML = filtered.length ? filtered.map((item) => `<article class="day-agenda-item ${item.category} ${item.importance}"><time>${esc(item.timeLabel || "Pregão")}</time><div><span class="agenda-category">${item.category === "expiry" ? "Vencimento" : item.category === "indicator" ? "Indicador" : "Mercado"} · importância ${item.importance === "high" ? "alta" : item.importance === "medium" ? "média" : "baixa"}</span><h3>${esc(item.title)}</h3><p>${esc(item.detail)}</p><strong>Ao que ficar atento</strong><p>${esc(item.watch)}</p>${item.sourceUrl ? `<a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener">Consultar fonte oficial</a>` : ""}</div></article>`).join("") : '<div class="agenda-empty"><strong>Nenhum item neste filtro para hoje.</strong><span>Use “Tudo do dia” para visualizar a agenda operacional completa.</span></div>';
+    const upcoming = state.dayAgenda?.nextExpirations || []; $("#nextExpirations").innerHTML = upcoming.length ? upcoming.map((item) => `<a href="${esc(item.sourceUrl)}" target="_blank" rel="noopener"><time>${dateBR(item.date)}</time><span><b>${esc(item.title)}</b><small>${esc(item.watch)}</small></span></a>`).join("") : '<span class="loading-line">Próximos vencimentos indisponíveis.</span>';
+  }
+
+  async function loadDayAgenda(force = false) {
+    if (state.dayAgenda && !force) { renderDayAgenda(); return state.dayAgenda; } if (state.dayAgendaPromise) return state.dayAgendaPromise; const url = force ? `/api/b3-agenda?refresh=${Date.now()}` : "/api/b3-agenda";
+    state.dayAgendaPromise = apiJson(url).then((payload) => { state.dayAgenda = payload; renderDayAgenda(); return payload; }).catch((error) => { $("#dayAgendaList").innerHTML = `<div class="chart-error"><strong>Agenda temporariamente indisponível.</strong><span>${esc(error.message)}</span></div>`; return null; }).finally(() => { state.dayAgendaPromise = null; }); return state.dayAgendaPromise;
+  }
+
+  function initDayAgenda() {
+    $$('[data-agenda-filter]').forEach((button) => button.addEventListener("click", () => activateAgendaFilter(button.dataset.agendaFilter)));
+    loadDayAgenda(); loadUsEvents();
   }
 
   async function apiJson(url) {
@@ -388,7 +423,7 @@
 
   async function loadUsEvents(force = false) {
     if (state.usEvents.length && !force) { renderUsEventsUpcoming(); renderTradeTimeline(); return state.usEvents; } if (state.usEventsPromise) return state.usEventsPromise; const url = force ? `/api/b3-us-events?scope=us-expanded-v1&live=${Date.now()}` : "/api/b3-us-events?scope=us-expanded-v1";
-    state.usEventsPromise = apiJson(url).then((payload) => { state.usEvents = payload.items || []; renderUsEventsUpcoming(); renderTradeTimeline(); return state.usEvents; }).catch((error) => { $("#usEventsUpcoming").innerHTML = `<div class="chart-error"><strong>Agenda dos EUA indisponível.</strong><span>${esc(error.message)}</span></div>`; return []; }).finally(() => { state.usEventsPromise = null; }); return state.usEventsPromise;
+    state.usEventsPromise = apiJson(url).then((payload) => { state.usEvents = payload.items || []; renderUsEventsUpcoming(); renderTradeTimeline(); renderDayAgenda(); return state.usEvents; }).catch((error) => { $("#usEventsUpcoming").innerHTML = `<div class="chart-error"><strong>Agenda dos EUA indisponível.</strong><span>${esc(error.message)}</span></div>`; renderDayAgenda(); return []; }).finally(() => { state.usEventsPromise = null; }); return state.usEventsPromise;
   }
 
   function renderUsEventsUpcoming(now = new Date()) {
@@ -512,12 +547,12 @@
 
   function updateClock() {
     const now = new Date(); const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(now); const values = Object.fromEntries(parts.map((part) => [part.type, part.value])); const minutes = Number(values.hour) * 60 + Number(values.minute); const open = !["Sat", "Sun"].includes(values.weekday) && minutes >= 600 && minutes <= 1075;
-    $("#marketStatus").textContent = open ? "Mercado em negociação" : "Mercado fechado"; $(".status-dot").classList.toggle("open", open); $("#marketClock").textContent = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(now); renderTradeTimeline(now);
+    $("#marketStatus").textContent = open ? "Mercado em negociação" : "Mercado fechado"; $(".status-dot").classList.toggle("open", open); $("#marketClock").textContent = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }).format(now); renderTradeTimeline(now); renderDayAgenda(now);
   }
 
   $("#refreshNews").addEventListener("click", () => loadNews(true));
   $$('[data-news-view]').forEach((button) => button.addEventListener("click", () => activateNewsView(button.dataset.newsView)));
   $$('[data-broker-contract]').forEach((button) => button.addEventListener("click", () => { state.brokerContract = button.dataset.brokerContract; renderBrokerPressure(); renderBrokerHistory(); }));
-  initTicker(); renderCommodities(); renderIndices(); initDayTrade(); initStrength(); initTabs(); updateClock(); setInterval(updateClock, 60000); setInterval(() => { if (!document.hidden) { ensureOverview(true).catch(() => {}); if (state.tab === "forca") { loadStrength(true).catch(() => {}); if (state.strengthView === "commodities") loadPremarket(true).catch(() => {}); } } }, 60000); setInterval(() => { if (!document.hidden) loadNews(true); }, 300000); setInterval(() => { if (!document.hidden && state.tab === "daytrade") loadUsEvents(true).catch(() => {}); }, 900000);
+  initTicker(); renderCommodities(); renderIndices(); initDayTrade(); initDayAgenda(); initStrength(); initTabs(); updateClock(); setInterval(updateClock, 60000); setInterval(() => { if (!document.hidden) { ensureOverview(true).catch(() => {}); if (state.tab === "forca") { loadStrength(true).catch(() => {}); if (state.strengthView === "commodities") loadPremarket(true).catch(() => {}); } } }, 60000); setInterval(() => { if (!document.hidden) loadNews(true); }, 300000); setInterval(() => { if (!document.hidden && ["resumo", "daytrade"].includes(state.tab)) loadUsEvents(true).catch(() => {}); }, 900000);
   ensureOverview().catch((error) => { $("#quoteGrid").innerHTML = `<div class="panel-card" style="grid-column:1/-1"><strong>Cotações temporariamente indisponíveis.</strong><p class="source-note">${esc(error.message)}</p></div>`; $("#quotesUpdated").textContent = "Fonte indisponível"; }); loadNews();
 })();
