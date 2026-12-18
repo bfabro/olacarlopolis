@@ -8,7 +8,7 @@ const read = (name) => readFile(new URL(name, root), "utf8");
 test("pagina B3 possui as secoes do painel e arquivos versionados", async () => {
   const html = await read("b3.html");
   for (const section of ["resumo", "forca", "commodities", "bolsas", "analise", "daytrade", "noticias", "corretoras", "contratos"]) assert.match(html, new RegExp(`data-panel="${section}"`));
-  assert.match(html, /b3\.css\?v=32/); assert.match(html, /b3\.js\?v=32/);
+  assert.match(html, /b3\.css\?v=33/); assert.match(html, /b3\.js\?v=33/);
 });
 
 test("resumo mostra agenda do dia, horarios e vencimentos de opcoes", async () => {
@@ -21,6 +21,7 @@ test("resumo mostra agenda do dia, horarios e vencimentos de opcoes", async () =
   assert.ok(!agenda.nextExpirations.some((item) => ["2026-12-24", "2026-12-31"].includes(item.date)));
   assert.match(html, /id="dayAgendaList"/); assert.match(html, /data-agenda-filter="expiry"/); assert.match(html, /Ver próximas datas de vencimentos/);
   assert.match(client, /renderDayAgenda/); assert.match(client, /Ao que ficar atento/); assert.match(client, /dayAgendaEvents/); assert.match(css, /day-agenda-summary/);
+  assert.match(html, /agenda-importance-legend/); assert.match(client, /atenção máxima/); assert.match(css, /day-agenda-item\.high/); assert.match(css, /#fff0f1/);
   assert.match(config, /\/api\/b3-agenda/); assert.match(preview, /b3-agenda\.mjs/);
 });
 
