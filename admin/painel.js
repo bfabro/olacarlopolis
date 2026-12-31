@@ -25654,6 +25654,13 @@ function renderStoryboard() {
   let repaint = () => {};
   let drag = null;
   const selectedFrame = () => frames[Number(frameSelect.value)];
+  function frameImageSize(frame, settings) {
+    const { photo, width, height } = frame;
+    const ratioX = width / photo.width;
+    const ratioY = height / photo.height;
+    const scale = (settings.fit ? Math.min(ratioX, ratioY) : Math.max(ratioX, ratioY)) * (settings.zoom || 1);
+    return { width: photo.width * scale, height: photo.height * scale };
+  }
 
   function syncFraming() {
     const frame = selectedFrame();
@@ -25662,15 +25669,18 @@ function renderStoryboard() {
     $("boardPanX").value = Math.round(settings.x * 100);
     $("boardPanY").value = Math.round(settings.y * 100);
     $("boardFit").checked = settings.fit;
-    $("boardPanX").disabled = settings.fit || frame.sw >= frame.photo.width - .01;
-    $("boardPanY").disabled = settings.fit || frame.sh >= frame.photo.height - .01;
+    const size = frameImageSize(frame, settings);
+    $("boardZoom").value = Math.round((settings.zoom || 1) * 100);
+    $("boardZoomValue").textContent = $("boardZoom").value + "%";
+    $("boardPanX").disabled = size.width <= frame.width + .01;
+    $("boardPanY").disabled = size.height <= frame.height + .01;
   }
 
   frameSelect.onchange = syncFraming;
-  $("boardPanX").oninput = $("boardPanY").oninput = $("boardFit").onchange = () => {
+  $("boardZoom").oninput = $("boardPanX").oninput = $("boardPanY").oninput = $("boardFit").onchange = event => {
     const frame = selectedFrame();
     if (!frame) return;
-    framing.set(frame.url, { x: $("boardPanX").value / 100, y: $("boardPanY").value / 100, fit: $("boardFit").checked });
+    framing.set(frame.url, { x: $("boardPanX").value / 100, y: $("boardPanY").value / 100, fit: $("boardFit").checked, zoom: event.target === $("boardFit") ? 1 : $("boardZoom").value / 100 });
     syncFraming();
     repaint();
   };
@@ -25687,7 +25697,6 @@ function renderStoryboard() {
     syncFraming();
     const frame = frames[index];
     const settings = framing.get(frame.url);
-    if (settings.fit) return;
     drag = { id: event.pointerId, point, frame, start: { ...settings } };
     canvas.setPointerCapture(event.pointerId);
   };
@@ -25696,12 +25705,13 @@ function renderStoryboard() {
     const { frame, start, point } = drag;
     const next = canvasPoint(event);
     const clamp = value => Math.max(0, Math.min(1, value));
-    const dx = frame.photo.width - frame.sw;
-    const dy = frame.photo.height - frame.sh;
+    const size = frameImageSize(frame, start);
+    const dx = size.width - frame.width;
+    const dy = size.height - frame.height;
     framing.set(frame.url, {
       ...start,
-      x: dx > .01 ? clamp(start.x - (next.x - point.x) * frame.sw / frame.width / dx) : start.x,
-      y: dy > .01 ? clamp(start.y - (next.y - point.y) * frame.sh / frame.height / dy) : start.y
+      x: dx > .01 ? clamp(start.x - (next.x - point.x) / dx) : start.x,
+      y: dy > .01 ? clamp(start.y - (next.y - point.y) / dy) : start.y
     });
     syncFraming();
     repaint();
@@ -25797,10 +25807,14 @@ function renderStoryboard() {
       const layout = $("boardLayout").value;
       const item = client();
       const official = $("boardLogo").checked;
-      const [photos, brand, logo] = await Promise.all([
+      const overlayMode = $("boardOverlay").value;
+      const file = $("boardOverlayFile").files[0];
+      const [photos, brand, logo, overlay] = await Promise.all([
         Promise.all(urls.map(carregarImagemCanvas)),
         layout === "film" && (item.logo || item.logoUrl) ? carregarImagemCanvas(item.logo || item.logoUrl) : null,
-        official ? carregarImagemCanvas("../images/img_padrao_site/logo_1.png") : null
+        official ? carregarImagemCanvas("../images/img_padrao_site/logo_1.png") : null,
+        overlayMode === "client" ? carregarImagemCanvas(item.imagem || item.logo || item.logoUrl)
+          : overlayMode === "upload" && file ? imagemDeBlobCanvas(file).catch(() => null) : null
       ]);
       if (revision !== storyboardRevision) return;
       if (photos.some(photo => !photo?.width || !photo.height)) throw new Error();
@@ -25848,7 +25862,7 @@ function renderStoryboard() {
             y: photo.height - sh > .01 ? sy / (photo.height - sh) : .5,
             fit: false
           });
-          frames.push({ url, photo, x, y, width, height, sw, sh });
+          frames.push({ url, photo, x, y, width, height });
           x += width + gap;
         });
         y += height + gap;
@@ -25859,16 +25873,22 @@ function renderStoryboard() {
       background.getContext("2d").drawImage(canvas, 0, 0);
       repaint = () => {
         ctx.drawImage(background, 0, 0);
-        for (const { url, photo, x, y, width, height, sw, sh } of frames) {
+        for (const frame of frames) {
+          const { url, photo, x, y, width, height } = frame;
           const settings = framing.get(url);
-          if (settings.fit) {
-            const scale = Math.min(width / photo.width, height / photo.height);
-            ctx.fillStyle = layout === "film" ? "#080808" : "#132c29";
-            ctx.fillRect(x, y, width, height);
-            ctx.drawImage(photo, x + (width - photo.width * scale) / 2, y + (height - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
-          } else {
-            ctx.drawImage(photo, (photo.width - sw) * settings.x, (photo.height - sh) * settings.y, sw, sh, x, y, width, height);
-          }
+          const size = frameImageSize(frame, settings);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x, y, width, height);
+          ctx.clip();
+          const left = x + (width - size.width) * (size.width > width ? settings.x : .5);
+          const top = y + (height - size.height) * (size.height > height ? settings.y : .5);
+          ctx.drawImage(photo, left, top, size.width, size.height);
+          ctx.restore();
+        }
+        if (overlay?.width && overlay.height) {
+          const fit = Math.min(220 / overlay.width, 140 / overlay.height);
+          ctx.drawImage(overlay, 24, 1324 - overlay.height * fit, overlay.width * fit, overlay.height * fit);
         }
         if (logo?.width && logo.height) {
           const fit = Math.min(92 / logo.width, 66 / logo.height);
@@ -25885,7 +25905,9 @@ function renderStoryboard() {
       $("boardFraming").hidden = false;
       canvas.hidden = false;
       download.disabled = false;
-      status.textContent = official && !logo?.width ? "Prévia pronta. Não foi possível carregar a logo oficial." : "Prévia pronta · 1080 × 1350";
+      status.textContent = official && !logo?.width ? "Prévia pronta. Não foi possível carregar a logo oficial."
+        : overlayMode && !overlay?.width ? "Prévia pronta. Selecione uma imagem válida para a sobreposição."
+        : "Prévia pronta · 1080 × 1350";
       if (!link.value) prepareLink();
     } catch {
       if (revision === storyboardRevision) status.textContent = "Falha ao carregar uma foto. Troque a seleção para tentar novamente.";
@@ -25917,6 +25939,11 @@ function renderStoryboard() {
   select.onchange = $("boardCount").onchange = loadPhotos;
   $("boardPhotos").onchange = () => { campaign = Date.now().toString(36); updateLink(); preview(); };
   $("boardLayout").onchange = $("boardLogo").onchange = preview;
+  $("boardOverlayFile").onchange = preview;
+  $("boardOverlay").onchange = () => {
+    $("boardOverlayUpload").hidden = $("boardOverlay").value !== "upload";
+    preview();
+  };
   $("boardChannel").onchange = () => { updateLink(); if (!canvas.hidden) prepareLink(); };
   $("boardRefresh").onclick = report;
   $("boardCopy").onclick = async () => {

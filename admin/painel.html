@@ -2611,6 +2611,8 @@
         <div class="panel-card grid-form">
           <label>Formato<select id="boardLayout"><option value="film">Grade com rodapé (referência)</option><option value="hero">Foto principal em destaque</option><option value="mosaic">Mosaico adaptável</option></select></label>
           <label><span><input id="boardLogo" type="checkbox"> Inserir logo oficial do Olá Carlópolis</span></label>
+          <label>Imagem sobre a arte<select id="boardOverlay"><option value="">Nenhuma</option><option value="client">Imagem principal do cliente</option><option value="upload">Enviar outra imagem</option></select></label>
+          <label id="boardOverlayUpload" hidden>Arquivo da sobreposição<input id="boardOverlayFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
           <label>Cliente<select id="boardClient"></select></label>
           <label>Fotos por postagem<select id="boardCount"><option>4</option><option>6</option></select></label>
           <fieldset class="wide"><legend>Fotos do cliente</legend><div id="boardPhotos" style="display:flex;flex-wrap:wrap;gap:10px"></div></fieldset>
@@ -2623,6 +2625,7 @@
             <label>Quadro<select id="boardFrame"></select></label>
             <label>Horizontal<input id="boardPanX" type="range" min="0" max="100" value="50"></label>
             <label>Vertical<input id="boardPanY" type="range" min="0" max="100" value="50"></label>
+            <label>Zoom <output id="boardZoomValue">100%</output><input id="boardZoom" type="range" min="100" max="300" step="1" value="100"></label>
             <label><span><input id="boardFit" type="checkbox"> Mostrar foto inteira</span></label>
           </div>
           <canvas class="wide" id="boardCanvas" width="1080" height="1350" style="width:100%;max-width:480px;height:auto;touch-action:none;cursor:grab" aria-label="Prévia do storyboard"></canvas>
@@ -3731,6 +3734,6 @@
     </div>
   </div>
   <script src="../basic-listings.js?v=82"></script>
-  <script type="module" src="painel.js?v=970"></script>
+  <script type="module" src="painel.js?v=971"></script>
 </body>
 </html>
