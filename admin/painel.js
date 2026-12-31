@@ -25644,6 +25644,7 @@ function renderStoryboard() {
   const status = $("boardStatus");
   const download = $("boardDownload");
   const link = $("boardLink");
+  const linkStatus = $("boardLinkStatus");
   const count = () => Number($("boardCount").value);
   const client = () => clients.find(item => item.id === select.value);
   let campaign;
@@ -25695,14 +25696,28 @@ function renderStoryboard() {
     });
     if (client()?.id !== item.id || campaign !== post || $("boardChannel").value.toLowerCase() !== channel) return "";
     link.value = "https://www.olacarlopolis.com/?o=" + result.snapshot.child(key).val().source;
+    $("boardCopy").disabled = false;
+    linkStatus.textContent = "";
     report();
     return link.value;
   }
 
   function updateLink() {
     link.value = "";
-    link.placeholder = "Gere o link ao copiar ou baixar a postagem";
-    $("boardCopy").disabled = !client();
+    link.placeholder = "O link aparece quando a prévia estiver pronta";
+    linkStatus.textContent = "";
+    $("boardCopy").disabled = true;
+  }
+
+  async function prepareLink() {
+    const item = client(), post = campaign, channel = $("boardChannel").value;
+    linkStatus.textContent = "Gerando link rastreável…";
+    try { await registerPost(); }
+    catch {
+      if (item !== client() || post !== campaign || channel !== $("boardChannel").value) return;
+      linkStatus.textContent = "Falha ao gerar o link. Use o botão para tentar novamente.";
+      $("boardCopy").disabled = false;
+    }
   }
 
   async function preview() {
@@ -25716,36 +25731,70 @@ function renderStoryboard() {
     }
     status.textContent = "Montando a prévia…";
     try {
-      const photos = await Promise.all(urls.map(carregarImagemCanvas));
+      const layout = $("boardLayout").value;
+      const item = client();
+      const official = $("boardLogo").checked;
+      const [photos, brand, logo] = await Promise.all([
+        Promise.all(urls.map(carregarImagemCanvas)),
+        layout === "film" && (item.logo || item.logoUrl) ? carregarImagemCanvas(item.logo || item.logoUrl) : null,
+        official ? carregarImagemCanvas("../images/img_padrao_site/logo_1.png") : null
+      ]);
       if (revision !== storyboardRevision) return;
       if (photos.some(photo => !photo?.width || !photo.height)) throw new Error();
       const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#132c29";
+      ctx.fillStyle = layout === "film" ? "#080808" : "#132c29";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.fillStyle = "#fff6df";
       ctx.font = "bold 50px system-ui";
-      ctx.fillText(client().nome || client().id, 36, 80, 1008);
+      const top = layout === "film" ? 12 : 106;
+      const bottom = layout === "film" ? 1160 : 1342;
+      if (layout === "film") {
+        if (brand?.width && brand.height) {
+          const fit = Math.min(510 / brand.width, 140 / brand.height);
+          ctx.drawImage(brand, 540 - brand.width * fit / 2, 1250 - brand.height * fit / 2, brand.width * fit, brand.height * fit);
+        } else {
+          ctx.textAlign = "center";
+          ctx.fillText(item.nome || item.id, 540, 1272, 850);
+          ctx.textAlign = "start";
+        }
+      } else {
+        ctx.fillText(item.nome || item.id, 36, 80, 1008);
+      }
       // Distribui a largura de cada faixa conforme o formato original das fotos.
       const columns = 2;
-      const rows = photos.length / columns;
+      const heroCount = layout === "hero" ? 2 : 0;
+      const rows = (photos.length - heroCount) / columns + heroCount;
       const gap = 3;
       const usable = 1080 - 16 - gap;
-      const height = (1236 - (rows - 1) * gap) / rows;
+      const rowHeight = (bottom - top - (rows - 1) * gap) / (rows + (heroCount ? .55 : 0));
+      let offset = 0;
+      let y = top;
       for (let row = 0; row < rows; row++) {
-        const pair = photos.slice(row * columns, row * columns + columns);
+        const single = row < heroCount;
+        const height = rowHeight * (heroCount && row === 0 ? 1.55 : 1);
+        const pair = photos.slice(offset, offset + (single ? 1 : columns));
+        offset += pair.length;
         const ratios = pair.map(photo => photo.width / photo.height);
-        const first = Math.max(240, Math.min(usable-240, usable * ratios[0] / (ratios[0] + ratios[1])));
+        const first = layout === "film" ? usable / 2 : Math.max(240, Math.min(usable-240, usable * ratios[0] / (ratios[0] + ratios[1])));
         let x = 8;
-        const y = 106 + row * (height + gap);
         pair.forEach((photo, i) => {
-          const width = i === 0 ? first : usable - first;
+          const width = single ? usable + gap : i === 0 ? first : usable - first;
           ctx.drawImage(photo, ...storyboardCrop(photo, width, height), x, y, width, height);
           x += width + gap;
         });
+        y += height + gap;
+      }
+      if (logo?.width && logo.height) {
+        const fit = Math.min(92 / logo.width, 66 / logo.height);
+        ctx.save();
+        ctx.globalAlpha = .8;
+        ctx.drawImage(logo, 1056 - logo.width * fit, 1324 - logo.height * fit, logo.width * fit, logo.height * fit);
+        ctx.restore();
       }
       canvas.hidden = false;
       download.disabled = false;
-      status.textContent = "Prévia pronta · 1080 × 1350";
+      status.textContent = official && !logo?.width ? "Prévia pronta. Não foi possível carregar a logo oficial." : "Prévia pronta · 1080 × 1350";
+      if (!link.value) prepareLink();
     } catch {
       if (revision === storyboardRevision) status.textContent = "Falha ao carregar uma foto. Troque a seleção para tentar novamente.";
     }
@@ -25775,11 +25824,12 @@ function renderStoryboard() {
   }
   select.onchange = $("boardCount").onchange = loadPhotos;
   $("boardPhotos").onchange = () => { campaign = Date.now().toString(36); updateLink(); preview(); };
-  $("boardChannel").onchange = updateLink;
+  $("boardLayout").onchange = $("boardLogo").onchange = preview;
+  $("boardChannel").onchange = () => { updateLink(); if (!canvas.hidden) prepareLink(); };
   $("boardRefresh").onclick = report;
   $("boardCopy").onclick = async () => {
-    let url;
-    try { url = await registerPost(); }
+    let url = link.value;
+    try { if (!url) url = await registerPost(); }
     catch { showToast("Falha ao gerar o link. Tente novamente."); return; }
     if (!url) return;
     try { await navigator.clipboard.writeText(url); showToast("Link copiado."); }
@@ -25787,7 +25837,6 @@ function renderStoryboard() {
   };
   download.onclick = async () => {
     const filename = `storyboard-${slugify(client().nome || client().id)}-${campaign}.png`;
-    registerPost().catch(() => showToast("Falha ao gerar o link da postagem."));
     try { baixarBlobCanvas(await canvasParaBlob(canvas), filename); }
     catch { showToast("Não foi possível exportar o PNG."); }
   };
