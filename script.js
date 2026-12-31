@@ -4,6 +4,17 @@
 
 
 // Release do site v726.
+// Expande o endereço compacto antes de o roteador e as métricas lerem a URL.
+{
+  const url = new URL(location.href);
+  const board = /^([a-z0-9-]+)\.([a-z0-9]{7,12})([iwf])$/.exec(url.searchParams.get("o") || "");
+  if (board && !url.hash) {
+    const channel = { i: "instagram", w: "whatsapp", f: "facebook" }[board[3]];
+    url.hash = board[1];
+    url.searchParams.set("o", `storyboard-${channel}-${board[2]}`);
+    history.replaceState(history.state, "", url);
+  }
+}
 const recursosDinamicosSite = new Map();
 
 function carregarScriptSite(src, chave = src) {

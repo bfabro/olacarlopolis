@@ -25603,6 +25603,36 @@ function storyClientImages(client = {}) {
 }
 
 let storyboardRevision = 0;
+let boardReportRevision = 0;
+
+function storyboardCrop(photo, width, height) {
+  const scale = Math.max(width / photo.width, height / photo.height);
+  const sw = width / scale, sh = height / scale;
+  // Procura a faixa com maior detalhe visual, com leve preferência pelo centro.
+  const sample = document.createElement("canvas");
+  const n = 32;
+  sample.width = sample.height = n;
+  let focus = .5;
+  const horizontal = photo.width - sw > 1;
+  try {
+    const ctx = sample.getContext("2d");
+    ctx.drawImage(photo, 0, 0, n, n);
+    const pixels = ctx.getImageData(0, 0, n, n).data;
+    const energy = new Array(n).fill(0);
+    for (let y = 1; y < n; y++) for (let x = 1; x < n; x++) {
+      const p = (y * n + x) * 4;
+      for (let c = 0; c < 3; c++) energy[horizontal ? x : y] += Math.abs(pixels[p+c] - pixels[p+c-4]) + Math.abs(pixels[p+c] - pixels[p+c-n*4]);
+    }
+    const span = Math.max(1, Math.round(n * (horizontal ? sw / photo.width : sh / photo.height)));
+    let best = -Infinity;
+    for (let i = 0; i <= n - span && span < n; i++) {
+      const pos = i / (n - span);
+      const score = (1 + energy.slice(i, i+span).reduce((a,b) => a+b, 0)) * (1 - .2 * Math.abs(pos - .5));
+      if (score > best) { best = score; focus = pos; }
+    }
+  } catch { /* Imagens sem leitura de pixels usam o centro. */ }
+  return [(photo.width-sw)*focus, (photo.height-sh)*focus, sw, sh];
+}
 
 function renderStoryboard() {
   const select = $("boardClient");
@@ -25617,11 +25647,43 @@ function renderStoryboard() {
   const count = () => Number($("boardCount").value);
   const client = () => clients.find(item => item.id === select.value);
   let campaign;
+  async function report() {
+    const rev = ++boardReportRevision;
+    const mount = $("boardReport");
+    const item = client();
+    if (!item) { mount.textContent = "Selecione um cliente."; return; }
+    mount.textContent = "Carregando cliques…";
+    try {
+      const keys = [...new Set([item.id, clientCanonicalId(item), ...[item.nome, item.nomeNormalizado, item.estabelecimentoId, ...Object.keys(item.aliases || {})].map(normalizeName)])].filter(key => key && !/[.#$/\[\]]/.test(key));
+      const [catalog, ...metrics] = await Promise.all([get(ref(db, "storyboardPostagens/" + item.id)), ...keys.map(key => get(ref(db, "metricasClientes/" + key)))]);
+      if (rev !== boardReportRevision) return;
+      const posts = new Map(Object.entries(catalog.val() || {}).map(([id]) => [id, {}]));
+      for (const snap of metrics) for (const day of Object.values(snap.val() || {})) {
+        for (const [source, clicks] of Object.entries(day.origensPagina || {})) {
+          const match = /^storyboard-(instagram|whatsapp|facebook)-([a-z0-9]+)$/i.exec(source);
+          if (!match) continue;
+          const row = posts.get(match[2]) || {};
+          row[match[1]] = (row[match[1]] || 0) + Number(clicks || 0);
+          posts.set(match[2], row);
+        }
+      }
+      const channels = ["instagram","whatsapp","facebook"];
+      const rows = [...posts].sort(([a],[b]) => parseInt(b,36)-parseInt(a,36));
+      mount.innerHTML = rows.length ? '<table><thead><tr><th>Postagem</th><th>Instagram</th><th>WhatsApp</th><th>Facebook</th><th>Total</th></tr></thead><tbody>' + rows.map(([id, counts]) => {
+        const values = channels.map(channel => counts[channel] || 0);
+        return `<tr><th>${escapeHtml(new Date(parseInt(id,36)).toLocaleString("pt-BR"))} · ${escapeHtml(id)}</th>${[...values, values.reduce((a,b)=>a+b,0)].map(v=>`<td>${v}</td>`).join("")}</tr>`;
+      }).join("") + '</tbody></table>' : "Nenhuma postagem registrada para este cliente.";
+    } catch { if (rev === boardReportRevision) mount.textContent = "Não foi possível carregar os cliques. Tente atualizar."; }
+  }
+  function registerPost() {
+    return firebaseSet(ref(db, `storyboardPostagens/${client().id}/${campaign}`), { fotos: count() });
+  }
 
   function updateLink() {
     const url = new URL("https://www.olacarlopolis.com/");
-    url.hash = normalizeName(client()?.estabelecimentoId || client()?.nomeNormalizado || client()?.nome || client()?.id || "");
-    url.searchParams.set("o", ["storyboard", $("boardChannel").value.toLowerCase(), campaign].join("-"));
+    const alias = normalizeName(client()?.estabelecimentoId || client()?.nomeNormalizado || client()?.nome || client()?.id || "");
+    const code = { Instagram: "i", WhatsApp: "w", Facebook: "f" }[$("boardChannel").value];
+    url.search = "?o=" + encodeURIComponent(alias + "." + campaign + code);
     link.value = client() ? url.href : "";
     $("boardCopy").disabled = !link.value;
   }
@@ -25649,21 +25711,19 @@ function renderStoryboard() {
       // Distribui a largura de cada faixa conforme o formato original das fotos.
       const columns = 2;
       const rows = photos.length / columns;
-      const height = (1200 - (rows - 1) * 12) / rows;
+      const gap = 3;
+      const usable = 1080 - 16 - gap;
+      const height = (1236 - (rows - 1) * gap) / rows;
       for (let row = 0; row < rows; row++) {
         const pair = photos.slice(row * columns, row * columns + columns);
         const ratios = pair.map(photo => photo.width / photo.height);
-        const first = Math.max(240, Math.min(756, 996 * ratios[0] / (ratios[0] + ratios[1])));
-        let x = 36;
-        const y = 114 + row * (height + 12);
+        const first = Math.max(240, Math.min(usable-240, usable * ratios[0] / (ratios[0] + ratios[1])));
+        let x = 8;
+        const y = 106 + row * (height + gap);
         pair.forEach((photo, i) => {
-          const width = i === 0 ? first : 996 - first;
-          const scale = Math.min(width / photo.width, height / photo.height);
-          const w = photo.width * scale, h = photo.height * scale;
-          ctx.fillStyle = "#243d39";
-          ctx.fillRect(x, y, width, height);
-          ctx.drawImage(photo, x + (width - w) / 2, y + (height - h) / 2, w, h);
-          x += width + 12;
+          const width = i === 0 ? first : usable - first;
+          ctx.drawImage(photo, ...storyboardCrop(photo, width, height), x, y, width, height);
+          x += width + gap;
         });
       }
       canvas.hidden = false;
@@ -25675,6 +25735,7 @@ function renderStoryboard() {
   }
 
   function loadPhotos() {
+    report();
     campaign = Date.now().toString(36);
     const photos = client() ? storyClientImages(client()) : [];
     $("boardPhotos").replaceChildren(...photos.map((url, index) => {
@@ -25698,12 +25759,15 @@ function renderStoryboard() {
   select.onchange = $("boardCount").onchange = loadPhotos;
   $("boardPhotos").onchange = () => { campaign = Date.now().toString(36); updateLink(); preview(); };
   $("boardChannel").onchange = updateLink;
+  $("boardRefresh").onclick = report;
   $("boardCopy").onclick = async () => {
+    registerPost().then(report).catch(() => showToast("Falha ao registrar a postagem no relatório."));
     try { await navigator.clipboard.writeText(link.value); showToast("Link copiado."); }
     catch { link.select(); showToast("Selecione Copiar para usar o link."); }
   };
   download.onclick = async () => {
     const filename = `storyboard-${slugify(client().nome || client().id)}-${campaign}.png`;
+    registerPost().then(report).catch(() => showToast("Falha ao registrar a postagem no relatório."));
     try { baixarBlobCanvas(await canvasParaBlob(canvas), filename); }
     catch { showToast("Não foi possível exportar o PNG."); }
   };

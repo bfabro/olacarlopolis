@@ -2617,6 +2617,10 @@
           <div class="wide"><button type="button" id="boardCopy">Copiar link</button> <button type="button" id="boardDownload" disabled>Baixar storyboard em PNG</button></div>
           <p id="boardStatus" role="status"></p>
           <canvas class="wide" id="boardCanvas" width="1080" height="1350" style="width:100%;max-width:480px;height:auto" aria-label="Prévia do storyboard"></canvas>
+          <section class="wide"><h3>Cliques nas postagens do cliente</h3>
+            <button type="button" id="boardRefresh">Atualizar cliques</button>
+            <div id="boardReport" aria-live="polite" style="overflow:auto"></div>
+          </section>
         </div>
       </section>
       <section id="encartesView" class="panel-view hidden">
@@ -3718,6 +3722,6 @@
     </div>
   </div>
   <script src="../basic-listings.js?v=82"></script>
-  <script type="module" src="painel.js?v=966"></script>
+  <script type="module" src="painel.js?v=967"></script>
 </body>
 </html>
