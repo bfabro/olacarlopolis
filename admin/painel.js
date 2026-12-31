@@ -25657,35 +25657,52 @@ function renderStoryboard() {
       const keys = [...new Set([item.id, clientCanonicalId(item), ...[item.nome, item.nomeNormalizado, item.estabelecimentoId, ...Object.keys(item.aliases || {})].map(normalizeName)])].filter(key => key && !/[.#$/\[\]]/.test(key));
       const [catalog, ...metrics] = await Promise.all([get(ref(db, "storyboardPostagens/" + item.id)), ...keys.map(key => get(ref(db, "metricasClientes/" + key)))]);
       if (rev !== boardReportRevision) return;
-      const posts = new Map(Object.entries(catalog.val() || {}).map(([id]) => [id, {}]));
+      const entries = catalog.val() || {};
+      const posts = new Map(Object.entries(entries).map(([id, entry]) => [entry.campaign || id, {}]));
+      const bySource = new Map(Object.values(entries).filter(entry => entry.source).map(entry => [entry.source, entry]));
       for (const snap of metrics) for (const day of Object.values(snap.val() || {})) {
         for (const [source, clicks] of Object.entries(day.origensPagina || {})) {
           const match = /^storyboard-(instagram|whatsapp|facebook)-([a-z0-9]+)$/i.exec(source);
-          if (!match) continue;
-          const row = posts.get(match[2]) || {};
-          row[match[1]] = (row[match[1]] || 0) + Number(clicks || 0);
-          posts.set(match[2], row);
+          const saved = bySource.get(source);
+          if (!match && !saved) continue;
+          const id = saved?.campaign || match[2];
+          const channel = saved?.channel || match[1];
+          const row = posts.get(id) || {};
+          row[channel] = (row[channel] || 0) + Number(clicks || 0);
+          posts.set(id, row);
         }
       }
       const channels = ["instagram","whatsapp","facebook"];
       const rows = [...posts].sort(([a],[b]) => parseInt(b,36)-parseInt(a,36));
       mount.innerHTML = rows.length ? '<table><thead><tr><th>Postagem</th><th>Instagram</th><th>WhatsApp</th><th>Facebook</th><th>Total</th></tr></thead><tbody>' + rows.map(([id, counts]) => {
         const values = channels.map(channel => counts[channel] || 0);
-        return `<tr><th>${escapeHtml(new Date(parseInt(id,36)).toLocaleString("pt-BR"))} · ${escapeHtml(id)}</th>${[...values, values.reduce((a,b)=>a+b,0)].map(v=>`<td>${v}</td>`).join("")}</tr>`;
+        const numbers = Object.values(entries).filter(entry => entry.campaign === id).map(entry => "#" + entry.number + " " + entry.channel).join(" · ");
+        return `<tr><th>${escapeHtml(new Date(parseInt(id,36)).toLocaleString("pt-BR"))} · ${escapeHtml(numbers || id)}</th>${[...values, values.reduce((a,b)=>a+b,0)].map(v=>`<td>${v}</td>`).join("")}</tr>`;
       }).join("") + '</tbody></table>' : "Nenhuma postagem registrada para este cliente.";
     } catch { if (rev === boardReportRevision) mount.textContent = "Não foi possível carregar os cliques. Tente atualizar."; }
   }
-  function registerPost() {
-    return firebaseSet(ref(db, `storyboardPostagens/${client().id}/${campaign}`), { fotos: count() });
+  async function registerPost() {
+    const item = client();
+    const alias = normalizeName(item.estabelecimentoId || item.nomeNormalizado || item.nome || item.id);
+    const channel = $("boardChannel").value.toLowerCase();
+    const post = campaign;
+    const fotos = count();
+    const key = "link-" + post + "-" + channel;
+    const result = await runTransaction(ref(db, "storyboardPostagens/" + item.id), current => {
+      if (current?.[key]) return current;
+      const number = Object.values(current || {}).reduce((max, entry) => Math.max(max, Number(entry.number) || 0), 0) + 1;
+      return { ...current, [key]: { number, source: alias + "-" + number, campaign: post, channel, fotos } };
+    });
+    if (client()?.id !== item.id || campaign !== post || $("boardChannel").value.toLowerCase() !== channel) return "";
+    link.value = "https://www.olacarlopolis.com/?o=" + result.snapshot.child(key).val().source;
+    report();
+    return link.value;
   }
 
   function updateLink() {
-    const url = new URL("https://www.olacarlopolis.com/");
-    const alias = normalizeName(client()?.estabelecimentoId || client()?.nomeNormalizado || client()?.nome || client()?.id || "");
-    const code = { Instagram: "i", WhatsApp: "w", Facebook: "f" }[$("boardChannel").value];
-    url.search = "?o=" + encodeURIComponent(alias + "." + campaign + code);
-    link.value = client() ? url.href : "";
-    $("boardCopy").disabled = !link.value;
+    link.value = "";
+    link.placeholder = "Gere o link ao copiar ou baixar a postagem";
+    $("boardCopy").disabled = !client();
   }
 
   async function preview() {
@@ -25761,13 +25778,16 @@ function renderStoryboard() {
   $("boardChannel").onchange = updateLink;
   $("boardRefresh").onclick = report;
   $("boardCopy").onclick = async () => {
-    registerPost().then(report).catch(() => showToast("Falha ao registrar a postagem no relatório."));
-    try { await navigator.clipboard.writeText(link.value); showToast("Link copiado."); }
+    let url;
+    try { url = await registerPost(); }
+    catch { showToast("Falha ao gerar o link. Tente novamente."); return; }
+    if (!url) return;
+    try { await navigator.clipboard.writeText(url); showToast("Link copiado."); }
     catch { link.select(); showToast("Selecione Copiar para usar o link."); }
   };
   download.onclick = async () => {
     const filename = `storyboard-${slugify(client().nome || client().id)}-${campaign}.png`;
-    registerPost().then(report).catch(() => showToast("Falha ao registrar a postagem no relatório."));
+    registerPost().catch(() => showToast("Falha ao gerar o link da postagem."));
     try { baixarBlobCanvas(await canvasParaBlob(canvas), filename); }
     catch { showToast("Não foi possível exportar o PNG."); }
   };

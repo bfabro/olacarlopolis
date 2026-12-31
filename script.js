@@ -8,7 +8,11 @@
 {
   const url = new URL(location.href);
   const board = /^([a-z0-9-]+)\.([a-z0-9]{7,12})([iwf])$/.exec(url.searchParams.get("o") || "");
-  if (board && !url.hash) {
+  const publication = /^([a-z0-9]+)-([1-9]\d*)$/.exec(url.searchParams.get("o") || "");
+  if (publication && !url.hash) {
+    url.hash = publication[1];
+    history.replaceState(history.state, "", url);
+  } else if (board && !url.hash) {
     const channel = { i: "instagram", w: "whatsapp", f: "facebook" }[board[3]];
     url.hash = board[1];
     url.searchParams.set("o", `storyboard-${channel}-${board[2]}`);
