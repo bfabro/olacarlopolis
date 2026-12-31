@@ -25648,6 +25648,65 @@ function renderStoryboard() {
   const count = () => Number($("boardCount").value);
   const client = () => clients.find(item => item.id === select.value);
   let campaign;
+  const framing = new Map();
+  const frameSelect = $("boardFrame");
+  let frames = [];
+  let repaint = () => {};
+  let drag = null;
+  const selectedFrame = () => frames[Number(frameSelect.value)];
+
+  function syncFraming() {
+    const frame = selectedFrame();
+    if (!frame) return;
+    const settings = framing.get(frame.url);
+    $("boardPanX").value = Math.round(settings.x * 100);
+    $("boardPanY").value = Math.round(settings.y * 100);
+    $("boardFit").checked = settings.fit;
+    $("boardPanX").disabled = settings.fit || frame.sw >= frame.photo.width - .01;
+    $("boardPanY").disabled = settings.fit || frame.sh >= frame.photo.height - .01;
+  }
+
+  frameSelect.onchange = syncFraming;
+  $("boardPanX").oninput = $("boardPanY").oninput = $("boardFit").onchange = () => {
+    const frame = selectedFrame();
+    if (!frame) return;
+    framing.set(frame.url, { x: $("boardPanX").value / 100, y: $("boardPanY").value / 100, fit: $("boardFit").checked });
+    syncFraming();
+    repaint();
+  };
+  const canvasPoint = event => {
+    const bounds = canvas.getBoundingClientRect();
+    return { x: (event.clientX - bounds.left) * canvas.width / bounds.width, y: (event.clientY - bounds.top) * canvas.height / bounds.height };
+  };
+  canvas.onpointerdown = event => {
+    if (event.button !== 0) return;
+    const point = canvasPoint(event);
+    const index = frames.findIndex(({ x, y, width, height }) => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height);
+    if (index < 0) return;
+    frameSelect.value = String(index);
+    syncFraming();
+    const frame = frames[index];
+    const settings = framing.get(frame.url);
+    if (settings.fit) return;
+    drag = { id: event.pointerId, point, frame, start: { ...settings } };
+    canvas.setPointerCapture(event.pointerId);
+  };
+  canvas.onpointermove = event => {
+    if (drag?.id !== event.pointerId) return;
+    const { frame, start, point } = drag;
+    const next = canvasPoint(event);
+    const clamp = value => Math.max(0, Math.min(1, value));
+    const dx = frame.photo.width - frame.sw;
+    const dy = frame.photo.height - frame.sh;
+    framing.set(frame.url, {
+      ...start,
+      x: dx > .01 ? clamp(start.x - (next.x - point.x) * frame.sw / frame.width / dx) : start.x,
+      y: dy > .01 ? clamp(start.y - (next.y - point.y) * frame.sh / frame.height / dy) : start.y
+    });
+    syncFraming();
+    repaint();
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
   async function report() {
     const rev = ++boardReportRevision;
     const mount = $("boardReport");
@@ -25724,6 +25783,10 @@ function renderStoryboard() {
     const revision = ++storyboardRevision;
     download.disabled = true;
     canvas.hidden = true;
+    $("boardFraming").hidden = true;
+    const previousUrl = selectedFrame()?.url;
+    drag = null;
+    frames = [];
     const urls = [...$("boardPhotos").querySelectorAll("input:checked")].map(input => input.value);
     if (urls.length !== count()) {
       status.textContent = client() ? `Selecione ${count()} fotos. Selecionadas: ${urls.length}.` : "Nenhum cliente disponível.";
@@ -25773,24 +25836,53 @@ function renderStoryboard() {
         const single = row < heroCount;
         const height = rowHeight * (heroCount && row === 0 ? 1.55 : 1);
         const pair = photos.slice(offset, offset + (single ? 1 : columns));
-        offset += pair.length;
         const ratios = pair.map(photo => photo.width / photo.height);
         const first = layout === "film" ? usable / 2 : Math.max(240, Math.min(usable-240, usable * ratios[0] / (ratios[0] + ratios[1])));
         let x = 8;
         pair.forEach((photo, i) => {
           const width = single ? usable + gap : i === 0 ? first : usable - first;
-          ctx.drawImage(photo, ...storyboardCrop(photo, width, height), x, y, width, height);
+          const url = urls[offset++];
+          const [sx, sy, sw, sh] = storyboardCrop(photo, width, height);
+          if (!framing.has(url)) framing.set(url, {
+            x: photo.width - sw > .01 ? sx / (photo.width - sw) : .5,
+            y: photo.height - sh > .01 ? sy / (photo.height - sh) : .5,
+            fit: false
+          });
+          frames.push({ url, photo, x, y, width, height, sw, sh });
           x += width + gap;
         });
         y += height + gap;
       }
-      if (logo?.width && logo.height) {
-        const fit = Math.min(92 / logo.width, 66 / logo.height);
-        ctx.save();
-        ctx.globalAlpha = .8;
-        ctx.drawImage(logo, 1056 - logo.width * fit, 1324 - logo.height * fit, logo.width * fit, logo.height * fit);
-        ctx.restore();
-      }
+      const background = document.createElement("canvas");
+      background.width = canvas.width;
+      background.height = canvas.height;
+      background.getContext("2d").drawImage(canvas, 0, 0);
+      repaint = () => {
+        ctx.drawImage(background, 0, 0);
+        for (const { url, photo, x, y, width, height, sw, sh } of frames) {
+          const settings = framing.get(url);
+          if (settings.fit) {
+            const scale = Math.min(width / photo.width, height / photo.height);
+            ctx.fillStyle = layout === "film" ? "#080808" : "#132c29";
+            ctx.fillRect(x, y, width, height);
+            ctx.drawImage(photo, x + (width - photo.width * scale) / 2, y + (height - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
+          } else {
+            ctx.drawImage(photo, (photo.width - sw) * settings.x, (photo.height - sh) * settings.y, sw, sh, x, y, width, height);
+          }
+        }
+        if (logo?.width && logo.height) {
+          const fit = Math.min(92 / logo.width, 66 / logo.height);
+          ctx.save();
+          ctx.globalAlpha = .8;
+          ctx.drawImage(logo, 1056 - logo.width * fit, 1324 - logo.height * fit, logo.width * fit, logo.height * fit);
+          ctx.restore();
+        }
+      };
+      repaint();
+      frameSelect.replaceChildren(...frames.map((frame, index) => new Option(`Foto ${index + 1}`, String(index))));
+      frameSelect.value = String(Math.max(0, frames.findIndex(frame => frame.url === previousUrl)));
+      syncFraming();
+      $("boardFraming").hidden = false;
       canvas.hidden = false;
       download.disabled = false;
       status.textContent = official && !logo?.width ? "Prévia pronta. Não foi possível carregar a logo oficial." : "Prévia pronta · 1080 × 1350";

@@ -2618,7 +2618,14 @@
           <label>Link rastreável da postagem<input id="boardLink" readonly><small id="boardLinkStatus" role="status"></small></label>
           <div class="wide"><button type="button" id="boardCopy">Copiar link</button> <button type="button" id="boardDownload" disabled>Baixar storyboard em PNG</button></div>
           <p id="boardStatus" role="status"></p>
-          <canvas class="wide" id="boardCanvas" width="1080" height="1350" style="width:100%;max-width:480px;height:auto" aria-label="Prévia do storyboard"></canvas>
+          <div class="wide" id="boardFraming" hidden>
+            <p>Selecione um quadro e arraste a foto na prévia para ajustar o corte.</p>
+            <label>Quadro<select id="boardFrame"></select></label>
+            <label>Horizontal<input id="boardPanX" type="range" min="0" max="100" value="50"></label>
+            <label>Vertical<input id="boardPanY" type="range" min="0" max="100" value="50"></label>
+            <label><span><input id="boardFit" type="checkbox"> Mostrar foto inteira</span></label>
+          </div>
+          <canvas class="wide" id="boardCanvas" width="1080" height="1350" style="width:100%;max-width:480px;height:auto;touch-action:none;cursor:grab" aria-label="Prévia do storyboard"></canvas>
           <section class="wide"><h3>Cliques nas postagens do cliente</h3>
             <button type="button" id="boardRefresh">Atualizar cliques</button>
             <div id="boardReport" aria-live="polite" style="overflow:auto"></div>
@@ -3724,6 +3731,6 @@
     </div>
   </div>
   <script src="../basic-listings.js?v=82"></script>
-  <script type="module" src="painel.js?v=969"></script>
+  <script type="module" src="painel.js?v=970"></script>
 </body>
 </html>
