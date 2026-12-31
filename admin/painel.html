@@ -74,6 +74,7 @@
         </section>
         <section class="nav-admin-group nav-theme-creation" data-post-art-nav-group="true">
           <span class="nav-admin-group-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Criar e divulgar</span>
+          <button data-view="storyboard" data-master="true"><i class="fa-solid fa-film"></i> Storyboard</button>
           <button data-view="artesPostagem" data-post-art-nav="true"><i class="fa-solid fa-wand-magic-sparkles"></i> Central de postagens</button>
           <button data-view="encartes" data-post-art-nav="true"><i class="fa-solid fa-table-cells-large"></i> Gerar encarte</button>
           <button data-view="storiesComerciais" data-master="true"><i class="fa-solid fa-mobile-screen-button"></i> Stories comerciais</button>
@@ -2606,6 +2607,18 @@
         <div id="postArtMount"></div>
       </section>
 
+      <section id="storyboardView" class="panel-view hidden">
+        <div class="panel-card grid-form">
+          <label>Cliente<select id="boardClient"></select></label>
+          <label>Fotos por postagem<select id="boardCount"><option>4</option><option>6</option></select></label>
+          <fieldset class="wide"><legend>Fotos do cliente</legend><div id="boardPhotos" style="display:flex;flex-wrap:wrap;gap:10px"></div></fieldset>
+          <label>Canal da postagem<select id="boardChannel"><option>Instagram</option><option>WhatsApp</option><option>Facebook</option></select></label>
+          <label>Link rastreável da postagem<input id="boardLink" readonly></label>
+          <div class="wide"><button type="button" id="boardCopy">Copiar link</button> <button type="button" id="boardDownload" disabled>Baixar storyboard em PNG</button></div>
+          <p id="boardStatus" role="status"></p>
+          <canvas class="wide" id="boardCanvas" width="1080" height="1350" style="width:100%;max-width:480px;height:auto" aria-label="Prévia do storyboard"></canvas>
+        </div>
+      </section>
       <section id="encartesView" class="panel-view hidden">
         <div id="flyerMount"></div>
       </section>
@@ -3705,6 +3718,6 @@
     </div>
   </div>
   <script src="../basic-listings.js?v=82"></script>
-  <script type="module" src="painel.js?v=965"></script>
+  <script type="module" src="painel.js?v=966"></script>
 </body>
 </html>

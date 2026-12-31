@@ -156,10 +156,10 @@ const firebaseConfig = {
 const MASTER_EMAILS = ["bruno.4and@gmail.com"];
 const TERRAIN_UNLINK_ARCHIVE_ID = "__terrain_unlinked_archive__";
 const PANEL_VERSION = {
-  numero: 965,
-  label: "v965",
+  numero: 966,
+  label: "v966",
   data: "2026-12-09",
-  nota: "Visão geral agora apresenta os totais de categorias e de cadastros básicos."
+  nota: "Storyboard de clientes com fotos e link de divulgação rastreável."
 };
 const DEFAULT_SOBRE_NOS_CONTENT = `Sobre o Olá Carlópolis
 
@@ -920,6 +920,7 @@ const views = {
   dashboard: $("dashboardView"),
   artesPostagem: $("artesPostagemView"),
   encartes: $("encartesView"),
+  storyboard: $("storyboardView"),
   clientes: $("clientesView"),
   cadastrosBasicos: $("cadastrosBasicosView"),
   acompanhamentoClientes: $("acompanhamentoClientesView"),
@@ -963,6 +964,7 @@ const viewCopy = {
   dashboard: ["Visao geral", "Resumo do ambiente administrativo."],
   artesPostagem: ["Central de postagens", "Crie artes com dados reais de novidades, comércios, produtos, promoções e serviços."],
   encartes: ["Gerar encarte", "Monte encartes de produtos e promoções com até 10 itens e seis opções de layout."],
+  storyboard: ["Storyboard", "Combine fotos do cliente e copie o link para divulgar a postagem."],
   clientes: ["Clientes", "Cadastre e edite os dados comerciais."],
   cadastrosBasicos: ["Cadastros básicos", "Edite, desative ou una fichas públicas que não possuem usuário."],
   acompanhamentoClientes: ["Acompanhamento de clientes", "Organize postagens, acessos, visitas e próximos passos de cada cliente."],
@@ -1373,6 +1375,7 @@ function canAccessView(viewName) {
     return !isBenefitPartner() && (canManageClients() || hasPermission("gerar_imagens_promocoes"));
   }
   if (viewName === "relatorioExclusoes") return isMaster();
+  if (viewName === "storyboard") return isMaster();
   if (viewName === "acompanhamentoClientes") return isMaster();
   if (viewName === "gestaoTerrenos") return isMaster();
   if (viewName === "cadastrosBasicos") return isMaster();
@@ -10486,6 +10489,7 @@ function switchView(name) {
   }
   if (target === "artesPostagem") renderPostArtView();
   if (target === "encartes") renderFlyerView();
+  if (target === "storyboard" && isMaster()) renderStoryboard();
   if (target === "faturas") renderClientInvoices();
   if (target === "pagamentoSistema") renderPaymentSettings();
   if (target === "cadastrosBasicos") renderBasicListingsAdmin();
@@ -25596,6 +25600,114 @@ function storyClientImages(client = {}) {
     client.logoUrl
   ].map(normalizarImagemArteAdmin).filter(Boolean);
   return [...new Set(urls)];
+}
+
+let storyboardRevision = 0;
+
+function renderStoryboard() {
+  const select = $("boardClient");
+  const clients = [...state.clientes].sort((a, b) => String(a.nome || a.id).localeCompare(b.nome || b.id, "pt-BR"));
+  const previous = select.value;
+  select.replaceChildren(...clients.map(client => new Option(client.nome || client.id, client.id)));
+  if (clients.some(client => client.id === previous)) select.value = previous;
+  const canvas = $("boardCanvas");
+  const status = $("boardStatus");
+  const download = $("boardDownload");
+  const link = $("boardLink");
+  const count = () => Number($("boardCount").value);
+  const client = () => clients.find(item => item.id === select.value);
+  let campaign;
+
+  function updateLink() {
+    const url = new URL("https://www.olacarlopolis.com/");
+    url.hash = normalizeName(client()?.estabelecimentoId || client()?.nomeNormalizado || client()?.nome || client()?.id || "");
+    url.searchParams.set("o", ["storyboard", $("boardChannel").value.toLowerCase(), campaign].join("-"));
+    link.value = client() ? url.href : "";
+    $("boardCopy").disabled = !link.value;
+  }
+
+  async function preview() {
+    const revision = ++storyboardRevision;
+    download.disabled = true;
+    canvas.hidden = true;
+    const urls = [...$("boardPhotos").querySelectorAll("input:checked")].map(input => input.value);
+    if (urls.length !== count()) {
+      status.textContent = client() ? `Selecione ${count()} fotos. Selecionadas: ${urls.length}.` : "Nenhum cliente disponível.";
+      return;
+    }
+    status.textContent = "Montando a prévia…";
+    try {
+      const photos = await Promise.all(urls.map(carregarImagemCanvas));
+      if (revision !== storyboardRevision) return;
+      if (photos.some(photo => !photo?.width || !photo.height)) throw new Error();
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#132c29";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff6df";
+      ctx.font = "bold 50px system-ui";
+      ctx.fillText(client().nome || client().id, 36, 80, 1008);
+      // Distribui a largura de cada faixa conforme o formato original das fotos.
+      const columns = 2;
+      const rows = photos.length / columns;
+      const height = (1200 - (rows - 1) * 12) / rows;
+      for (let row = 0; row < rows; row++) {
+        const pair = photos.slice(row * columns, row * columns + columns);
+        const ratios = pair.map(photo => photo.width / photo.height);
+        const first = Math.max(240, Math.min(756, 996 * ratios[0] / (ratios[0] + ratios[1])));
+        let x = 36;
+        const y = 114 + row * (height + 12);
+        pair.forEach((photo, i) => {
+          const width = i === 0 ? first : 996 - first;
+          const scale = Math.min(width / photo.width, height / photo.height);
+          const w = photo.width * scale, h = photo.height * scale;
+          ctx.fillStyle = "#243d39";
+          ctx.fillRect(x, y, width, height);
+          ctx.drawImage(photo, x + (width - w) / 2, y + (height - h) / 2, w, h);
+          x += width + 12;
+        });
+      }
+      canvas.hidden = false;
+      download.disabled = false;
+      status.textContent = "Prévia pronta · 1080 × 1350";
+    } catch {
+      if (revision === storyboardRevision) status.textContent = "Falha ao carregar uma foto. Troque a seleção para tentar novamente.";
+    }
+  }
+
+  function loadPhotos() {
+    campaign = Date.now().toString(36);
+    const photos = client() ? storyClientImages(client()) : [];
+    $("boardPhotos").replaceChildren(...photos.map((url, index) => {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.value = url;
+      box.checked = index < count();
+      box.setAttribute("aria-label", `Foto ${index + 1}`);
+      const image = document.createElement("img");
+      image.src = url;
+      image.loading = "lazy";
+      image.alt = "";
+      image.style.cssText = "width:80px;height:80px;object-fit:contain";
+      label.append(image, box);
+      return label;
+    }));
+    updateLink();
+    preview();
+  }
+  select.onchange = $("boardCount").onchange = loadPhotos;
+  $("boardPhotos").onchange = () => { campaign = Date.now().toString(36); updateLink(); preview(); };
+  $("boardChannel").onchange = updateLink;
+  $("boardCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText(link.value); showToast("Link copiado."); }
+    catch { link.select(); showToast("Selecione Copiar para usar o link."); }
+  };
+  download.onclick = async () => {
+    const filename = `storyboard-${slugify(client().nome || client().id)}-${campaign}.png`;
+    try { baixarBlobCanvas(await canvasParaBlob(canvas), filename); }
+    catch { showToast("Não foi possível exportar o PNG."); }
+  };
+  loadPhotos();
 }
 
 function storySlotCount() {

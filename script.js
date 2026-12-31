@@ -2265,7 +2265,7 @@ function origemCliqueAtual(extra = {}) {
     estado: extra.estadoOrigem || extra.estadoAcesso || extra.clickEstado || dados.estado || extra.estado || extra.region || "",
     pais: extra.paisOrigem || extra.paisAcesso || extra.clickPais || dados.pais || extra.pais || extra.country || "",
     timezone: extra.timezone || dados.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "",
-    origem: extra.origem || dados.origem || origemAcessoAtual(),
+    origem: extra.origem || origemParametroAtual() || dados.origem || origemAcessoAtual(),
     canal: extra.canal || dados.canal || canalAcessoAtual(),
     dispositivo: extra.dispositivo || dados.dispositivo || (/Mobi|Android/i.test(navigator.userAgent) ? "mobile" : "desktop")
   };
