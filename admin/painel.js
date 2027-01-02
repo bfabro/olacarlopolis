@@ -25653,6 +25653,8 @@ function renderStoryboard() {
   let frames = [];
   let repaint = () => {};
   let drag = null;
+  let overlayBox = null;
+  const overlayHandle = 26;
   const selectedFrame = () => frames[Number(frameSelect.value)];
   function frameImageSize(frame, settings) {
     const { photo, width, height } = frame;
@@ -25691,6 +25693,16 @@ function renderStoryboard() {
   canvas.onpointerdown = event => {
     if (event.button !== 0) return;
     const point = canvasPoint(event);
+    if (overlayBox) {
+      const { x, y, width, height } = overlayBox;
+      const resize = Math.abs(point.x - x - width) <= overlayHandle && Math.abs(point.y - y - height) <= overlayHandle;
+      const inside = point.x >= x && point.y >= y && point.x <= x + width && point.y <= y + height;
+      if (resize || inside) {
+        drag = { id: event.pointerId, point, overlay: { ...overlayBox }, resize };
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
     const index = frames.findIndex(({ x, y, width, height }) => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height);
     if (index < 0) return;
     frameSelect.value = String(index);
@@ -25704,6 +25716,23 @@ function renderStoryboard() {
     if (drag?.id !== event.pointerId) return;
     const { frame, start, point } = drag;
     const next = canvasPoint(event);
+    if (drag.overlay) {
+      const start = drag.overlay;
+      const dx = next.x - point.x, dy = next.y - point.y;
+      if (drag.resize) {
+        const factor = 1 + (dx * start.width + dy * start.height) / (start.width ** 2 + start.height ** 2);
+        const max = Math.min((canvas.width - start.x) / start.width, (canvas.height - start.y) / start.height);
+        const min = Math.min(max, 48 / Math.max(start.width, start.height));
+        const scale = Math.max(min, Math.min(max, factor));
+        overlayBox.width = start.width * scale;
+        overlayBox.height = start.height * scale;
+      } else {
+        overlayBox.x = Math.max(0, Math.min(canvas.width - start.width, start.x + dx));
+        overlayBox.y = Math.max(0, Math.min(canvas.height - start.height, start.y + dy));
+      }
+      repaint();
+      return;
+    }
     const clamp = value => Math.max(0, Math.min(1, value));
     const size = frameImageSize(frame, start);
     const dx = size.width - frame.width;
@@ -25871,7 +25900,16 @@ function renderStoryboard() {
       background.width = canvas.width;
       background.height = canvas.height;
       background.getContext("2d").drawImage(canvas, 0, 0);
-      repaint = () => {
+      const overlayKey = overlayMode === "upload" ? file : item.id;
+      if (overlay?.width && overlay.height) {
+        if (overlayBox?.mode !== overlayMode || overlayBox.key !== overlayKey) {
+          const fit = Math.min(220 / overlay.width, 140 / overlay.height);
+          overlayBox = { mode: overlayMode, key: overlayKey, x: 24, y: 1324 - overlay.height * fit, width: overlay.width * fit, height: overlay.height * fit };
+        }
+      } else {
+        overlayBox = null;
+      }
+      repaint = (showHandle = true) => {
         ctx.drawImage(background, 0, 0);
         for (const frame of frames) {
           const { url, photo, x, y, width, height } = frame;
@@ -25886,9 +25924,15 @@ function renderStoryboard() {
           ctx.drawImage(photo, left, top, size.width, size.height);
           ctx.restore();
         }
-        if (overlay?.width && overlay.height) {
-          const fit = Math.min(220 / overlay.width, 140 / overlay.height);
-          ctx.drawImage(overlay, 24, 1324 - overlay.height * fit, overlay.width * fit, overlay.height * fit);
+        if (overlayBox) {
+          const { x, y, width, height } = overlayBox;
+          ctx.drawImage(overlay, x, y, width, height);
+          if (showHandle) {
+            ctx.fillStyle = "#fff";
+            ctx.fillRect(x + width - 21, y + height - 21, 21, 21);
+            ctx.strokeStyle = "#132c29";
+            ctx.strokeRect(x + width - 21, y + height - 21, 21, 21);
+          }
         }
         if (logo?.width && logo.height) {
           const fit = Math.min(92 / logo.width, 66 / logo.height);
@@ -25956,7 +26000,15 @@ function renderStoryboard() {
   };
   download.onclick = async () => {
     const filename = `storyboard-${slugify(client().nome || client().id)}-${campaign}.png`;
-    try { baixarBlobCanvas(await canvasParaBlob(canvas), filename); }
+    try {
+      repaint(false);
+      const exportCanvas = document.createElement("canvas");
+      exportCanvas.width = canvas.width;
+      exportCanvas.height = canvas.height;
+      try { exportCanvas.getContext("2d").drawImage(canvas, 0, 0); }
+      finally { repaint(); }
+      baixarBlobCanvas(await canvasParaBlob(exportCanvas), filename);
+    }
     catch { showToast("Não foi possível exportar o PNG."); }
   };
   loadPhotos();
