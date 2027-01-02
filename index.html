@@ -100,9 +100,8 @@
    <link rel="apple-touch-icon" href="images/img_padrao_site/icon-512.png">-->
 
 
-   <link rel="icon" type="image/png" sizes="1536x1536" href="images/img_padrao_site/3d preto cartoon.png">
-   <link rel="shortcut icon" type="image/png" href="images/img_padrao_site/3d preto cartoon.png">
-   <link rel="apple-touch-icon" sizes="1536x1536" href="images/img_padrao_site/3d preto cartoon.png">
+   <link rel="icon" type="image/png" sizes="48x48" href="images/img_padrao_site/favicon-oc-48.png">
+   <link rel="apple-touch-icon" sizes="180x180" href="images/img_padrao_site/favicon-oc-180.png">
 
 
    <!-- Nome do app (usado como nome do ícone) -->
@@ -1723,7 +1722,7 @@
    <script>
       if ('serviceWorker' in navigator) {
          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('/service-worker.js?v=1144', { updateViaCache: 'none' })
+            navigator.serviceWorker.register('/service-worker.js?v=1145', { updateViaCache: 'none' })
                .then((reg) => {
                   console.log("✅ Service Worker registrado:", reg.scope);
                })

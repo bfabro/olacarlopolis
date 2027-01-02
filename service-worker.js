@@ -1,12 +1,11 @@
 /* service-worker.js */
-const CACHE_VERSION = '2026-12-18-b3-agenda-priority-colors-v151'; // atualize ao publicar uma nova versao
+const CACHE_VERSION = 'favicon-otimizado-v152'; // atualize ao publicar uma nova versao
 const CACHE_NAME = `olacarlopolis-${CACHE_VERSION}`;
 
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
-  '/images/img_padrao_site/3d preto cartoon.png',
-  '/images/img_padrao_site/ChatGPT Image 30 de ago. de 2026, 02_36_53.png',
+  '/images/img_padrao_site/favicon-oc-48.png',
 ];
 
 // Instala e já “assume” a nova versão
